@@ -64,6 +64,7 @@ function escapeHTML(value: unknown) {
 
 function renderComponent(component: any): string {
   const props = resolveTokensDeep(component.props || {}, 'static')
+  if (component.hidden) return ''
   const children = Array.isArray(component.children) ? component.children.map(renderComponent).join('') : ''
   const style = toStyleString(resolveTokensDeep(component.styles || {}, 'static'))
 

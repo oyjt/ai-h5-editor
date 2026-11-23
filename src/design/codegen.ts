@@ -39,6 +39,7 @@ export function generateCode(page: PageSchema): CodegenResult {
   if (rootCss) cssParts.push(rootCss)
 
   const render = (component: ComponentSchema, depth: number): string => {
+    if (component.hidden) return ''
     const cls = `c${++index}`
     const block = cssBlock(`.${cls}`, component.styles)
     if (block) cssParts.push(block)
@@ -47,22 +48,23 @@ export function generateCode(page: PageSchema): CodegenResult {
     const attrs = [`class="${cls}"`, ...props.map(([key, value]) => attr(key, value))].join(' ')
     const tag = pascal(component.type)
     if (component.children?.length) {
-      return `${pad}<${tag} ${attrs}>\n${component.children.map(child => render(child, depth + 1)).join('\n')}\n${pad}</${tag}>`
+      return `${pad}<${tag} ${attrs}>\n${component.children.map(child => render(child, depth + 1)).filter(Boolean).join('\n')}\n${pad}</${tag}>`
     }
     return `${pad}<${tag} ${attrs} />`
   }
 
-  const body = page.components.map(component => render(component, 2)).join('\n')
+  const body = page.components.map(component => render(component, 2)).filter(Boolean).join('\n')
   const css = cssParts.join('\n\n')
   const vue = `<template>\n  <main class="page">\n${body}\n  </main>\n</template>\n\n<style scoped>\n${css}\n</style>\n`
 
   const toDsl = (component: ComponentSchema): unknown => ({
     type: component.type,
+    ...(component.name ? { name: component.name } : {}),
     ...(Object.keys(component.props ?? {}).length ? { props: component.props } : {}),
     ...(Object.keys(component.styles ?? {}).length ? { styles: component.styles } : {}),
-    ...(component.children?.length ? { children: component.children.map(toDsl) } : {}),
+    ...(component.children?.length ? { children: component.children.filter(child => !child.hidden).map(toDsl) } : {}),
   })
-  const dsl = JSON.stringify({ type: 'Page', name: page.name, styles: page.globalStyles ?? {}, children: page.components.map(toDsl) }, null, 2)
+  const dsl = JSON.stringify({ type: 'Page', name: page.name, styles: page.globalStyles ?? {}, children: page.components.filter(item => !item.hidden).map(toDsl) }, null, 2)
 
   return { vue, css, dsl }
 }

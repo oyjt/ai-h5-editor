@@ -59,8 +59,8 @@ const selectedIndex = computed(() => {
   if (!selectedComponent.value) return -1
   return editorStore.currentPage.components.findIndex(item => item.id === selectedComponent.value?.id)
 })
-const canMoveUp = computed(() => selectedIndex.value > 0)
-const canMoveDown = computed(() => selectedIndex.value >= 0 && selectedIndex.value < editorStore.currentPage.components.length - 1)
+const canMoveUp = computed(() => selectedIndex.value > 0 && !selectedComponent.value?.locked)
+const canMoveDown = computed(() => selectedIndex.value >= 0 && selectedIndex.value < editorStore.currentPage.components.length - 1 && !selectedComponent.value?.locked)
 
 function handleSelectComponent(id: string) { editorStore.selectComponent(id) }
 function handleHoverComponent(id: string | null) { editorStore.hoverComponent(id) }
@@ -398,7 +398,7 @@ const ticksY = computed(() => ticks('y'))
             <div v-if="isDragOver" class="drop-mask"><i class="i-tabler-plus" /><strong>释放以添加组件</strong><span>组件将加入当前页面，可继续拖拽排序</span></div>
           </div>
           <div class="frame-tools" :class="{ hidden: !selectedComponent }" :style="toolsStyle">
-            <button class="danger" title="删除模块" @click="handleDelete"><i class="i-tabler-trash" /><span>删除</span></button>
+            <button class="danger" title="删除模块" :disabled="selectedComponent?.locked" @click="handleDelete"><i class="i-tabler-trash" /><span>删除</span></button>
             <button title="上移模块" :disabled="!canMoveUp" @click="handleMoveUp"><i class="i-tabler-arrow-up" /><span>上移</span></button>
             <button title="下移模块" :disabled="!canMoveDown" @click="handleMoveDown"><i class="i-tabler-arrow-down" /><span>下移</span></button>
           </div>

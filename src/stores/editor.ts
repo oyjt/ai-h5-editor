@@ -208,6 +208,25 @@ export const useEditorStore = defineStore('editor', () => {
   /** Agent 选区：框选或多选的组件 id，修改类指令作用于它们 */
   const agentSelectionIds = ref<string[]>([])
   function setAgentSelection(ids: string[]) { agentSelectionIds.value = ids }
+  /** Shift / Ctrl 点选：把组件加入或移出多选集合（当前单选的组件一并计入） */
+  function toggleMultiSelect(id: string) {
+    const base = agentSelectionIds.value.length ? agentSelectionIds.value : (selectedComponentId.value ? [selectedComponentId.value] : [])
+    agentSelectionIds.value = base.includes(id) ? base.filter(item => item !== id) : [...base, id]
+  }
+  /** 对一组组件做同一种改动，合并成一条撤销记录 */
+  function bulkUpdate(ids: string[], mutate: (component: ComponentSchema) => void) {
+    const next = cloneSchema(currentPage.value)
+    const walk = (list: ComponentSchema[]) => { for (const item of list) { if (ids.includes(item.id)) mutate(item); walk(item.children ?? []) } }
+    walk(next.components)
+    commitPageTransform(next)
+  }
+  function bulkDelete(ids: string[]) {
+    const next = cloneSchema(currentPage.value)
+    const strip = (list: ComponentSchema[]): ComponentSchema[] => list.filter(item => !(ids.includes(item.id) && !item.locked)).map(item => ({ ...item, children: item.children ? strip(item.children) : item.children }))
+    next.components = strip(next.components)
+    commitPageTransform(next)
+    agentSelectionIds.value = []
+  }
 
   function selectComponent(id: string | null) { selectedComponentId.value = id }
   function hoverComponent(id: string | null) { hoveredComponentId.value = id }
@@ -319,6 +338,9 @@ export const useEditorStore = defineStore('editor', () => {
     updateGlobalStyles,
     agentSelectionIds,
     setAgentSelection,
+    toggleMultiSelect,
+    bulkUpdate,
+    bulkDelete,
     selectComponent,
     hoverComponent,
     setCanvasZoom,

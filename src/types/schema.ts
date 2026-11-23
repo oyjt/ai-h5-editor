@@ -11,6 +11,9 @@ export interface ComponentSchema {
   styles: Record<string, any> // 组件样式
   events?: Record<string, string> // 事件绑定
   children?: ComponentSchema[] // 子组件
+  name?: string // 图层名称，未设置时按组件类型显示
+  hidden?: boolean // 隐藏：编辑、预览、导出都不显示
+  locked?: boolean // 锁定：不能在画布上选中、移动或删除
 }
 
 // 页面 Schema

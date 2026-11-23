@@ -7,10 +7,11 @@ import { useEditorStore } from '@/stores/editor'
 import { useTemplatesStore } from '@/stores/templates'
 import { createComponentSchema } from '@/utils/schema-generator'
 import AgentPanel from '@/components/agent/AgentPanel.vue'
+import LayerPanel from './LayerPanel.vue'
 
 const editorStore = useEditorStore()
 const templatesStore = useTemplatesStore()
-const activeRail = ref<'ai' | 'components' | 'pages' | 'assets' | 'icons' | 'mine'>('ai')
+const activeRail = ref<'ai' | 'components' | 'pages' | 'layers' | 'assets' | 'icons' | 'mine'>('ai')
 const activeTab = ref<'components' | 'pages' | 'templates'>('components')
 const keyword = ref('')
 const assetKeyword = ref('')
@@ -84,6 +85,7 @@ onMounted(() => templatesStore.loadCustomTemplates())
       <button :class="{ active: activeRail === 'ai' }" @click="chooseRail('ai')"><i class="i-tabler-sparkles" /><span>AI</span></button>
       <button :class="{ active: activeRail === 'components' }" @click="chooseRail('components')"><i class="i-tabler-layout-grid" /><span>组件</span></button>
       <button :class="{ active: activeRail === 'pages' }" @click="chooseRail('pages')"><i class="i-tabler-file-text" /><span>页面</span></button>
+      <button :class="{ active: activeRail === 'layers' }" @click="chooseRail('layers')"><i class="i-tabler-stack-2" /><span>图层</span></button>
       <button :class="{ active: activeRail === 'assets' }" @click="chooseRail('assets')"><i class="i-tabler-photo" /><span>素材</span></button>
       <button :class="{ active: activeRail === 'icons' }" @click="chooseRail('icons')"><i class="i-tabler-icons" /><span>图标</span></button>
       <button class="rail-bottom" :class="{ active: activeRail === 'mine' }" @click="chooseRail('mine')"><i class="i-tabler-user-circle" /><span>我的</span></button>
@@ -91,6 +93,7 @@ onMounted(() => templatesStore.loadCustomTemplates())
 
     <div class="library-panel">
       <AgentPanel v-if="activeRail === 'ai'" />
+      <LayerPanel v-else-if="activeRail === 'layers'" />
       <template v-else-if="activeRail === 'components' || activeRail === 'pages'">
         <div class="panel-tabs">
           <button :class="{ active: activeTab === 'components' }" @click="activeTab = 'components'; activeRail = 'components'">组件</button>
