@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useEditorStore } from '@/stores/editor'
 import PageRenderer from '@/components/renderer/PageRenderer.vue'
 import { getAllComponents } from '@/config/component-registry'
-import { createComponentSchema } from '@/utils/schema-generator'
+import { createComponentSchema, findComponentById } from '@/utils/schema-generator'
 
 const shellRef = ref<HTMLElement | null>(null)
 const marqueeOn = ref(false)
@@ -128,7 +128,9 @@ function setPan(x: number, y: number, animate = false) {
   pan.value = { x, y }
   if (animate) {
     animating.value = true
-    clearTimeout(animTimer)
+    shellRef.value?.removeEventListener('dblclick', onDblClick)
+  endTextEdit(false)
+  clearTimeout(animTimer)
     animTimer = setTimeout(() => { animating.value = false }, 260)
   }
 }
@@ -302,9 +304,82 @@ function isTyping(e: KeyboardEvent) {
   const el = e.target as HTMLElement | null
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 }
+// ---------- 画布内文字编辑 ----------
+const TEXT_KEYS = ['content', 'text', 'title', 'label', 'subtitle', 'description']
+let editing: { el: HTMLElement; id: string; key: string; original: string } | null = null
+function endTextEdit(commit: boolean) {
+  if (!editing) return
+  const { el, id, key, original } = editing
+  editing = null
+  editorStore.textEditing = false
+  el.removeEventListener('blur', onEditBlur)
+  el.removeEventListener('keydown', onEditKey)
+  const value = (el.textContent ?? '').replace(/\u00a0/g, ' ')
+  el.removeAttribute('contenteditable')
+  el.classList.remove('ud-text-editing')
+  // 先还原 DOM，再由数据驱动重渲染，避免 Vue 与手改的文本节点不一致
+  el.textContent = original
+  if (commit && value !== original) editorStore.updateComponentProps(id, { [key]: value })
+}
+function onEditBlur() { endTextEdit(true) }
+function onEditKey(e: KeyboardEvent) {
+  e.stopPropagation()
+  if (e.key === 'Escape') { e.preventDefault(); endTextEdit(false) }
+  else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); endTextEdit(true) }
+}
+function onDblClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  const host = target?.closest('.device-frame:not(.idle) [data-component-id]') as HTMLElement | null
+  if (!host) return
+  // 取最内层的组件
+  const comp = (target!.closest('[data-component-id]') as HTMLElement | null) ?? host
+  const id = comp.dataset.componentId!
+  const schema = findComponentById(editorStore.currentPage.components, id)
+  if (!schema || schema.locked) return
+  const key = TEXT_KEYS.find(k => typeof (schema.props as any)?.[k] === 'string' && (schema.props as any)[k].trim())
+  if (!key) return
+  const text = (schema.props as any)[key] as string
+  // 找到真正显示这段文字的叶子元素
+  const walker = comp.querySelectorAll<HTMLElement>('*')
+  let leaf: HTMLElement | null = null
+  for (const node of Array.from(walker)) {
+    if (node.children.length === 0 && node.closest('[data-component-id]') === comp && (node.textContent ?? '').trim() === text.trim()) { leaf = node; break }
+  }
+  if (!leaf) return
+  e.preventDefault()
+  editorStore.selectComponent(id)
+  editorStore.textEditing = true
+  editing = { el: leaf, id, key, original: leaf.textContent ?? '' }
+  leaf.setAttribute('contenteditable', 'plaintext-only')
+  leaf.classList.add('ud-text-editing')
+  leaf.addEventListener('blur', onEditBlur)
+  leaf.addEventListener('keydown', onEditKey)
+  leaf.focus()
+  const range = document.createRange()
+  range.selectNodeContents(leaf)
+  const sel = window.getSelection()
+  sel?.removeAllRanges()
+  sel?.addRange(range)
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (isTyping(e)) return
   if (e.code === 'Space') { spaceDown.value = true; e.preventDefault(); return }
+  const mod = e.ctrlKey || e.metaKey
+  const key = e.key.toLowerCase()
+  if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? editorStore.redo() : editorStore.undo(); return }
+  if (mod && key === 'y') { e.preventDefault(); editorStore.redo(); return }
+  if (mod && key === 'd') { e.preventDefault(); editorStore.duplicateSelection(); return }
+  if (mod && key === 'c') { if (editorStore.copySelection()) e.preventDefault(); return }
+  if (mod && key === 'v') { e.preventDefault(); editorStore.pasteClipboard(); return }
+  if (key === 'delete' || key === 'backspace') { e.preventDefault(); editorStore.deleteSelection(); return }
+  if (key === 'escape') { editorStore.setAgentSelection([]); editorStore.selectComponent(null); return }
+  if (e.altKey && (key === 'arrowup' || key === 'arrowdown') && editorStore.selectedComponentId) {
+    e.preventDefault()
+    const id = editorStore.selectedComponentId
+    key === 'arrowup' ? editorStore.moveComponentUp(id) : editorStore.moveComponentDown(id)
+    return
+  }
   if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); fitAll() }
   else if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); resetTo100() }
   else if (e.shiftKey && e.code === 'Digit2') { e.preventDefault(); centerOnPage() }
@@ -323,6 +398,7 @@ onMounted(() => {
   if (f) centerOnRect(f.x, f.y, frameSize.value.w, frameSize.value.h, fit, false)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('keyup', onKeyup)
+  shellRef.value!.addEventListener('dblclick', onDblClick)
   shellRef.value!.addEventListener('wheel', onWheel, { passive: false })
 })
 onBeforeUnmount(() => {
@@ -429,6 +505,10 @@ const ticksY = computed(() => ticks('y'))
     <div class="canvas-hint">滚轮平移 · Ctrl/⌘ + 滚轮缩放 · 拖动画框名称移动页面</div>
   </div>
 </template>
+
+<style>
+.ud-text-editing { outline: 2px solid #1677ff; outline-offset: 2px; cursor: text; user-select: text; -webkit-user-select: text; min-width: 1em; }
+</style>
 
 <style scoped>
 .canvas-shell{flex:1;min-width:0;height:100%;position:relative;overflow:hidden;background:#f4f7fb;background-image:radial-gradient(circle,rgba(123,145,173,.2) 1px,transparent 1px);background-size:18px 18px;cursor:default;touch-action:none;user-select:none}

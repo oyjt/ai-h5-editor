@@ -5,6 +5,7 @@ import type { PageSchema, ComponentSchema } from '@/types/schema'
 import { resolveImagesDeep } from '@/design/images'
 import { resolveTokensDeep } from '@/design/tokens'
 import { useSettingsStore } from '@/stores/settings'
+import { useEditorStore } from '@/stores/editor'
 import ComponentRenderer from './ComponentRenderer.vue'
 
 interface Props {
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const settings = useSettingsStore()
+const editorStore = useEditorStore()
 const globalStyles = computed(() => resolveImagesDeep(resolveTokensDeep(props.schema.globalStyles || {}), settings.imageSource))
 const componentsList = computed({
   get: () => props.schema.components,
@@ -49,6 +51,7 @@ const pageStyles = computed(() => {
       v-if="isEditing"
       v-model="componentsList"
       :animation="180"
+      :disabled="editorStore.textEditing"
       ghost-class="component-ghost"
       chosen-class="component-chosen"
       drag-class="component-drag"

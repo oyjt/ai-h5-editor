@@ -13,6 +13,7 @@ import {
   removeComponentById,
   updateComponentById,
 } from '@/utils/schema-generator'
+import { nanoid } from 'nanoid'
 import { useHistoryStore } from './history'
 
 const PAGE_STORAGE_KEY = 'h5-editor-page'
@@ -228,6 +229,48 @@ export const useEditorStore = defineStore('editor', () => {
     agentSelectionIds.value = []
   }
 
+  /** 画布内文字编辑中：此时禁用拖拽排序，避免抢走鼠标事件 */
+  const textEditing = ref(false)
+  function undo() { const page = useHistoryStore().undo(); if (page) restoreCurrentPage(page) }
+  function redo() { const page = useHistoryStore().redo(); if (page) restoreCurrentPage(page) }
+  function reId(component: ComponentSchema): ComponentSchema {
+    return { ...JSON.parse(JSON.stringify(component)), id: `comp_${nanoid(10)}`, children: component.children?.map(reId) }
+  }
+  /** 把一组组件插入到 anchorId 所在层级的后面；没有锚点则追加到页面末尾 */
+  function insertAfter(items: ComponentSchema[], anchorId?: string | null) {
+    const next = cloneSchema(currentPage.value)
+    const place = (list: ComponentSchema[]): boolean => {
+      const i = list.findIndex(c => c.id === anchorId)
+      if (i >= 0) { list.splice(i + 1, 0, ...items); return true }
+      return list.some(c => place(c.children ?? []))
+    }
+    if (!anchorId || !place(next.components)) next.components.push(...items)
+    commitPageTransform(next)
+    agentSelectionIds.value = []
+    selectedComponentId.value = items[items.length - 1]?.id ?? null
+  }
+  function targetIds(): string[] {
+    return agentSelectionIds.value.length ? agentSelectionIds.value : (selectedComponentId.value ? [selectedComponentId.value] : [])
+  }
+  function duplicateSelection() {
+    const items = targetIds().map(id => findComponentById(currentPage.value.components, id)).filter(Boolean) as ComponentSchema[]
+    if (!items.length) return
+    insertAfter(items.map(reId), items[items.length - 1].id)
+  }
+  const clipboard = ref<ComponentSchema[]>([])
+  function copySelection() {
+    clipboard.value = targetIds().map(id => findComponentById(currentPage.value.components, id)).filter(Boolean).map(c => JSON.parse(JSON.stringify(c)))
+    return clipboard.value.length
+  }
+  function pasteClipboard() {
+    if (!clipboard.value.length) return
+    insertAfter(clipboard.value.map(reId), selectedComponentId.value)
+  }
+  function deleteSelection() {
+    const ids = targetIds()
+    if (ids.length) bulkDelete(ids)
+  }
+
   function selectComponent(id: string | null) { selectedComponentId.value = id }
   function hoverComponent(id: string | null) { hoveredComponentId.value = id }
   /** 记录画框在画布上的位置 */
@@ -341,6 +384,13 @@ export const useEditorStore = defineStore('editor', () => {
     toggleMultiSelect,
     bulkUpdate,
     bulkDelete,
+    textEditing,
+    undo,
+    redo,
+    duplicateSelection,
+    copySelection,
+    pasteClipboard,
+    deleteSelection,
     selectComponent,
     hoverComponent,
     setCanvasZoom,
