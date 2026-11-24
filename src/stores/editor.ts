@@ -307,6 +307,42 @@ export const useEditorStore = defineStore('editor', () => {
       ...(image ? { h: Math.round(er.height / scale) } : {}),
     }, true)
   }
+  /** 多个自由定位组件的对齐 / 等间距分布：对齐到选区边界，分布需要 3 个以上 */
+  function alignFree(ids: string[], mode: 'left' | 'hcenter' | 'right' | 'top' | 'vmiddle' | 'bottom' | 'distH' | 'distV') {
+    const items = currentPage.value.components.filter(c => ids.includes(c.id) && c.free && !c.locked)
+    if (items.length < 2) return
+    const size = (c: ComponentSchema) => {
+      const el = document.querySelector<HTMLElement>(`.device-frame:not(.idle) [data-component-id="${c.id}"]`)
+      return { w: c.free!.w, h: c.free!.h ?? el?.offsetHeight ?? 0 }
+    }
+    const boxes = items.map(c => ({ c, ...c.free!, ...size(c) }))
+    const minX = Math.min(...boxes.map(b => b.x)), maxX = Math.max(...boxes.map(b => b.x + b.w))
+    const minY = Math.min(...boxes.map(b => b.y)), maxY = Math.max(...boxes.map(b => b.y + b.h))
+    const next = cloneSchema(currentPage.value)
+    const target = (id: string) => next.components.find(c => c.id === id)!
+    const put = (id: string, x: number, y: number) => { const t = target(id); t.free = { ...t.free!, x: Math.round(x), y: Math.round(y) } }
+    if (mode === 'distH' || mode === 'distV') {
+      if (boxes.length < 3) return
+      const h = mode === 'distH'
+      const sorted = [...boxes].sort((a, b) => h ? a.x - b.x : a.y - b.y)
+      const total = h ? maxX - minX : maxY - minY
+      const used = sorted.reduce((n, b) => n + (h ? b.w : b.h), 0)
+      const gap = (total - used) / (sorted.length - 1)
+      let cursor = h ? minX : minY
+      for (const b of sorted) {
+        put(b.c.id, h ? cursor : b.x, h ? b.y : cursor)
+        cursor += (h ? b.w : b.h) + gap
+      }
+    }
+    else {
+      for (const b of boxes) {
+        const x = mode === 'left' ? minX : mode === 'right' ? maxX - b.w : mode === 'hcenter' ? (minX + maxX) / 2 - b.w / 2 : b.x
+        const y = mode === 'top' ? minY : mode === 'bottom' ? maxY - b.h : mode === 'vmiddle' ? (minY + maxY) / 2 - b.h / 2 : b.y
+        put(b.c.id, x, y)
+      }
+    }
+    commitPageTransform(next)
+  }
   /** 方向键微调自由定位组件 */
   function nudgeFree(id: string, dx: number, dy: number) {
     const component = findComponentById(currentPage.value.components, id)
@@ -434,6 +470,7 @@ export const useEditorStore = defineStore('editor', () => {
     setFree,
     toggleFree,
     nudgeFree,
+    alignFree,
     undo,
     redo,
     duplicateSelection,

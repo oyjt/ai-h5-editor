@@ -69,6 +69,18 @@ function bulkFlag(key: 'hidden' | 'locked') {
   const next = !items.every(item => item[key])
   editor.bulkUpdate(multi.value, (c) => { c[key] = next })
 }
+const freeCount = computed(() => editor.currentPage.components.filter(c => multi.value.includes(c.id) && c.free).length)
+type AlignMode = Parameters<typeof editor.alignFree>[1]
+const freeAligns: { mode: AlignMode; icon: string; title: string }[] = [
+  { mode: 'left', icon: 'i-tabler-align-box-left-middle', title: '左对齐' },
+  { mode: 'hcenter', icon: 'i-tabler-align-box-center-middle', title: '水平居中' },
+  { mode: 'right', icon: 'i-tabler-align-box-right-middle', title: '右对齐' },
+  { mode: 'top', icon: 'i-tabler-align-box-top-center', title: '顶对齐' },
+  { mode: 'vmiddle', icon: 'i-tabler-align-box-center-middle', title: '垂直居中' },
+  { mode: 'bottom', icon: 'i-tabler-align-box-bottom-center', title: '底对齐' },
+  { mode: 'distH', icon: 'i-tabler-layout-distribute-vertical', title: '水平等间距（3 个以上）' },
+  { mode: 'distV', icon: 'i-tabler-layout-distribute-horizontal', title: '垂直等间距（3 个以上）' },
+]
 function bulkRemove() {
   const count = multi.value.length
   editor.bulkDelete(multi.value)
@@ -109,6 +121,7 @@ function bulkRemove() {
     <div v-if="multi.length > 1" class="bulk-bar" role="toolbar" aria-label="多选操作">
       <strong>已选 {{ multi.length }} 项</strong>
       <div>
+        <template v-if="freeCount > 1"><button v-for="a in freeAligns" :key="a.mode" type="button" :title="a.title" @click="editor.alignFree(multi, a.mode)"><i :class="a.icon" /></button></template>
         <button type="button" title="文字左对齐" @click="bulkAlign('left')"><i class="i-tabler-align-left" /></button>
         <button type="button" title="文字居中" @click="bulkAlign('center')"><i class="i-tabler-align-center" /></button>
         <button type="button" title="文字右对齐" @click="bulkAlign('right')"><i class="i-tabler-align-right" /></button>
@@ -123,7 +136,7 @@ function bulkRemove() {
 <style scoped>
 .layer-panel{flex:1;min-height:0;display:flex;flex-direction:column}
 .bulk-bar{margin:0 12px 12px;padding:8px 10px;border:1px solid var(--border-brand);border-radius:var(--radius-md);background:var(--brand-50);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--brand-600)}
-.bulk-bar>div{display:flex;gap:2px}.bulk-bar button{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--brand-600);cursor:pointer;display:grid;place-items:center}.bulk-bar button:hover{background:var(--brand-100)}.bulk-bar button.danger{color:#ef4444}
+.bulk-bar{flex-wrap:wrap}.bulk-bar>div{display:flex;gap:2px;flex-wrap:wrap}.bulk-bar button{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--brand-600);cursor:pointer;display:grid;place-items:center}.bulk-bar button:hover{background:var(--brand-100)}.bulk-bar button.danger{color:#ef4444}
 .layer-list{flex:1;overflow:auto;padding:10px 8px}
 .layer-row{height:34px;display:flex;align-items:center;gap:6px;padding-right:6px;border-radius:6px;cursor:default;color:var(--text-secondary);font-size:12px}
 .layer-row:hover{background:var(--surface-3)}.layer-row.picked{background:var(--brand-100);color:var(--brand-600)}.layer-row.hidden .name{opacity:.45;text-decoration:line-through}
