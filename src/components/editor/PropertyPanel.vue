@@ -137,7 +137,7 @@ watch(selectedComponent, async (next, prev) => {
   if (next?.id !== prev?.id) activeTab.value = 'content'
   if (!next) return
   await nextTick()
-  document.querySelector(`[data-component-id="${next.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+  document.querySelector(`[data-component-id="${next.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
 })
 </script>
 

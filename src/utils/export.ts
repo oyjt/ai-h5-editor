@@ -1,5 +1,6 @@
 import type { PageSchema } from '@/types/schema'
 import { resolveTokensDeep } from '@/design/tokens'
+import { freeStyles } from '@/design/free-layout'
 import { ASSET_PREFIX, blobToDataUrl, getAssetBlob } from '@/utils/asset-db'
 
 export function exportAsJSON(schema: PageSchema): string {
@@ -66,7 +67,7 @@ function renderComponent(component: any): string {
   const props = resolveTokensDeep(component.props || {}, 'static')
   if (component.hidden) return ''
   const children = Array.isArray(component.children) ? component.children.map(renderComponent).join('') : ''
-  const style = toStyleString(resolveTokensDeep(component.styles || {}, 'static'))
+  const style = toStyleString({ ...resolveTokensDeep(component.styles || {}, 'static'), ...freeStyles(component.free) })
 
   if (component.type === 'text') return `<div style="${style}">${escapeHTML(props.content)}</div>`
   if (component.type === 'image') {
@@ -94,7 +95,7 @@ export function exportAsHTML(schema: PageSchema): string {
   <meta name="description" content="${escapeHTML(schema.meta?.description || '')}" />
   <title>${escapeHTML(schema.meta?.title || schema.name)}</title>
   <style>
-    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f7fa}#app{width:100%;max-width:750px;min-height:100vh;margin:0 auto;background:#fff;${globalStyle}}img{display:inline-block;max-width:100%}button{font:inherit}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f7fa}#app{position:relative;width:100%;max-width:750px;min-height:100vh;margin:0 auto;background:#fff;${globalStyle}}img{display:inline-block;max-width:100%}button{font:inherit}
   </style>
 </head>
 <body><main id="app">${components}</main></body>

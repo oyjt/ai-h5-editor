@@ -3,6 +3,7 @@
  * Token 引用在 CSS 里保留为 var(--ud-*)，在 DSL 里保留为 {token.path}，与风格库一一对应。
  */
 
+import { freeStyles } from '@/design/free-layout'
 import type { ComponentSchema, PageSchema } from '@/types/schema'
 import { resolveTokenString, resolveTokensDeep } from './tokens'
 
@@ -35,13 +36,13 @@ function attr(name: string, value: unknown) {
 export function generateCode(page: PageSchema): CodegenResult {
   let index = 0
   const cssParts: string[] = []
-  const rootCss = cssBlock('.page', page.globalStyles)
+  const rootCss = cssBlock('.page', { ...page.globalStyles, position: 'relative' })
   if (rootCss) cssParts.push(rootCss)
 
   const render = (component: ComponentSchema, depth: number): string => {
     if (component.hidden) return ''
     const cls = `c${++index}`
-    const block = cssBlock(`.${cls}`, component.styles)
+    const block = cssBlock(`.${cls}`, { ...component.styles, ...freeStyles(component.free) })
     if (block) cssParts.push(block)
     const pad = '  '.repeat(depth)
     const props = Object.entries(resolveTokensDeep(component.props ?? {}, 'static')).filter(([, value]) => value !== undefined && value !== null)

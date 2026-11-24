@@ -362,6 +362,7 @@ function onDblClick(e: MouseEvent) {
   sel?.addRange(range)
 }
 
+const isTopLevel = computed(() => !!editorStore.selectedComponentId && editorStore.currentPage.components.some(c => c.id === editorStore.selectedComponentId))
 function onKeydown(e: KeyboardEvent) {
   if (isTyping(e)) return
   if (e.code === 'Space') { spaceDown.value = true; e.preventDefault(); return }
@@ -374,6 +375,11 @@ function onKeydown(e: KeyboardEvent) {
   if (mod && key === 'v') { e.preventDefault(); editorStore.pasteClipboard(); return }
   if (key === 'delete' || key === 'backspace') { e.preventDefault(); editorStore.deleteSelection(); return }
   if (key === 'escape') { editorStore.setAgentSelection([]); editorStore.selectComponent(null); return }
+  if (!mod && !e.altKey && key.startsWith('arrow') && editorStore.selectedComponentId) {
+    const step = e.shiftKey ? 10 : 1
+    const d = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] }[key]
+    if (d && editorStore.nudgeFree(editorStore.selectedComponentId, d[0], d[1])) { e.preventDefault(); return }
+  }
   if (e.altKey && (key === 'arrowup' || key === 'arrowdown') && editorStore.selectedComponentId) {
     e.preventDefault()
     const id = editorStore.selectedComponentId
@@ -474,6 +480,7 @@ const ticksY = computed(() => ticks('y'))
             <div v-if="isDragOver" class="drop-mask"><i class="i-tabler-plus" /><strong>释放以添加组件</strong><span>组件将加入当前页面，可继续拖拽排序</span></div>
           </div>
           <div class="frame-tools" :class="{ hidden: !selectedComponent }" :style="toolsStyle">
+            <button v-if="isTopLevel" :class="{ on: selectedComponent?.free }" :title="selectedComponent?.free ? '回到流式布局' : '自由定位：可任意拖动和缩放'" :disabled="selectedComponent?.locked" @click="editorStore.toggleFree(selectedComponent!.id)"><i :class="selectedComponent?.free ? 'i-tabler-layout-list' : 'i-tabler-arrows-move'" /><span>{{ selectedComponent?.free ? '流式' : '自由' }}</span></button>
             <button class="danger" title="删除模块" :disabled="selectedComponent?.locked" @click="handleDelete"><i class="i-tabler-trash" /><span>删除</span></button>
             <button title="上移模块" :disabled="!canMoveUp" @click="handleMoveUp"><i class="i-tabler-arrow-up" /><span>上移</span></button>
             <button title="下移模块" :disabled="!canMoveDown" @click="handleMoveDown"><i class="i-tabler-arrow-down" /><span>下移</span></button>
@@ -534,8 +541,8 @@ const ticksY = computed(() => ticks('y'))
 .status-bar{position:absolute;left:0;right:0;top:0;height:39px;padding:11px 19px 0;display:flex;align-items:flex-start;justify-content:space-between;color:#17344c;font-size:10px;z-index:45;pointer-events:none;text-shadow:0 1px 1px rgba(255,255,255,.52)}.status-bar strong{padding-left:4px}.status-bar span{display:flex;gap:3px;align-items:center;font-size:12px}.status-bar.tablet{padding-left:22px;padding-right:22px}
 .page-content{width:100%;height:100%;overflow:auto;background:#fff;scrollbar-width:none;cursor:default}.page-content::-webkit-scrollbar{width:0;height:0}
 .drop-mask{position:absolute;inset:10px;z-index:48;border:2px dashed #3988ff;border-radius:32px;background:rgba(239,246,255,.9);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1769ff;pointer-events:none}.drop-mask i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#1769ff;color:#fff;font-size:24px;box-shadow:0 8px 20px rgba(23,105,255,.22)}.drop-mask strong{font-size:13px;margin-top:12px}.drop-mask span{font-size:9px;color:#7192bd;margin-top:5px}
-.frame-tools{position:absolute;left:calc(100% + 12px);top:64px;transform-origin:left top;width:48px;background:#fff;border:1px solid #e2e9f1;border-radius:9px;box-shadow:0 8px 24px rgba(45,66,94,.12);overflow:hidden;transition:opacity .12s ease}.frame-tools.hidden{opacity:0;pointer-events:none}
-.frame-tools button{width:48px;height:58px;border:0;border-bottom:1px solid #edf1f6;background:#fff;color:#65758a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;cursor:pointer}.frame-tools button:last-child{border-bottom:0}.frame-tools button:hover:not(:disabled){background:#f3f7ff;color:#1769ff}.frame-tools button.danger:hover{background:#fff4f4;color:#ef4444}.frame-tools button:disabled{color:#c5ccd6;background:#fbfcfd;cursor:not-allowed}.frame-tools i{font-size:16px}.frame-tools span{line-height:1}
+.frame-tools{position:absolute;right:calc(100% + 12px);top:64px;transform-origin:right top;width:48px;background:#fff;border:1px solid #e2e9f1;border-radius:9px;box-shadow:0 8px 24px rgba(45,66,94,.12);overflow:hidden;transition:opacity .12s ease}.frame-tools.hidden{opacity:0;pointer-events:none}
+.frame-tools button{width:48px;height:58px;border:0;border-bottom:1px solid #edf1f6;background:#fff;color:#65758a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;cursor:pointer}.frame-tools button:last-child{border-bottom:0}.frame-tools button:hover:not(:disabled){background:#f3f7ff;color:#1769ff}.frame-tools button.danger:hover{background:#fff4f4;color:#ef4444}.frame-tools button:disabled{color:#c5ccd6;background:#fbfcfd;cursor:not-allowed}.frame-tools button.on{color:#1769ff;background:#eef4ff}.frame-tools i{font-size:16px}.frame-tools span{line-height:1}
 .canvas-controls{position:absolute;left:40px;bottom:16px;z-index:20;display:flex;background:var(--surface-1,#fff);border:1px solid var(--border-default,#dfe6ee);border-radius:8px;box-shadow:var(--shadow-xs,0 1px 4px rgba(0,0,0,.08));overflow:hidden}
 .canvas-controls button{height:32px;min-width:34px;border:0;border-right:1px solid var(--border-subtle,#edf1f6);background:transparent;color:var(--text-secondary,#65758a);cursor:pointer;display:grid;place-items:center;padding:0 8px}.canvas-controls button:last-child{border-right:0}.canvas-controls button:hover{background:var(--brand-50,#eef4ff);color:var(--brand-600,#1769ff)}.zoom-text{font-size:12px;font-variant-numeric:tabular-nums;min-width:56px!important}
 .canvas-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:11px;color:#9aa7b8;pointer-events:none;white-space:nowrap}

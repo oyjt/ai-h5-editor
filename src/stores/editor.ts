@@ -271,6 +271,50 @@ export const useEditorStore = defineStore('editor', () => {
     if (ids.length) bulkDelete(ids)
   }
 
+  /** 自由定位：吸附参考线（页面坐标），拖动或缩放时显示 */
+  const snapGuides = ref<{ axis: 'x' | 'y'; pos: number }[]>([])
+  function setSnapGuides(guides: { axis: 'x' | 'y'; pos: number }[]) { snapGuides.value = guides }
+  /** 写入自由定位矩形；commit=false 时只更新画面（拖动过程中），commit=true 记一条撤销 */
+  function setFree(id: string, free: ComponentSchema['free'] | null, commit: boolean) {
+    const component = findComponentById(currentPage.value.components, id)
+    if (!component) return
+    if (free) {
+      component.free = free
+      if (component.type === 'image' && free.h !== undefined) { component.props.height = `${Math.round(free.h)}px`; component.props.width = '100%' }
+    }
+    else delete component.free
+    if (commit) {
+      syncCurrentPageToProject()
+      useHistoryStore().pushHistory(cloneSchema(currentPage.value))
+    }
+  }
+  /** 流式 ↔ 自由定位。转为自由定位时按当前画面位置取坐标，视觉上不跳动；仅顶层组件可用 */
+  function toggleFree(id: string) {
+    const component = currentPage.value.components.find(c => c.id === id)
+    if (!component || component.locked) return
+    if (component.free) { setFree(id, null, true); return }
+    const el = document.querySelector<HTMLElement>(`.device-frame:not(.idle) [data-component-id="${id}"]`)
+    const root = el?.closest<HTMLElement>('.page-renderer')
+    if (!el || !root) return
+    const rr = root.getBoundingClientRect()
+    const er = el.getBoundingClientRect()
+    const scale = rr.width / root.offsetWidth || 1
+    const image = component.type === 'image'
+    setFree(id, {
+      x: Math.round((er.left - rr.left) / scale),
+      y: Math.round((er.top - rr.top) / scale),
+      w: Math.round(er.width / scale),
+      ...(image ? { h: Math.round(er.height / scale) } : {}),
+    }, true)
+  }
+  /** 方向键微调自由定位组件 */
+  function nudgeFree(id: string, dx: number, dy: number) {
+    const component = findComponentById(currentPage.value.components, id)
+    if (!component?.free || component.locked) return false
+    setFree(id, { ...component.free, x: component.free.x + dx, y: component.free.y + dy }, true)
+    return true
+  }
+
   function selectComponent(id: string | null) { selectedComponentId.value = id }
   function hoverComponent(id: string | null) { hoveredComponentId.value = id }
   /** 记录画框在画布上的位置 */
@@ -385,6 +429,11 @@ export const useEditorStore = defineStore('editor', () => {
     bulkUpdate,
     bulkDelete,
     textEditing,
+    snapGuides,
+    setSnapGuides,
+    setFree,
+    toggleFree,
+    nudgeFree,
     undo,
     redo,
     duplicateSelection,

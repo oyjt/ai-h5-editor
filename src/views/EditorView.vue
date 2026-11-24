@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import Toolbar from '@/components/editor/Toolbar.vue'
+import { computed, onMounted, watch } from 'vue'
 import WorkspaceToolbar from '@/components/editor/WorkspaceToolbar.vue'
 import ComponentPanel from '@/components/editor/ComponentPanel.vue'
-import PageManagerPanel from '@/components/editor/PageManagerPanel.vue'
 import Canvas from '@/components/editor/Canvas.vue'
 import PropertyPanel from '@/components/editor/PropertyPanel.vue'
 import { useEditorStore } from '@/stores/editor'
+import { useUiStore } from '@/stores/ui'
 import { createMarketingDemoPage } from '@/config/demo-page'
 
 const editorStore = useEditorStore()
+const ui = useUiStore()
+// 选中组件时才显示属性面板；手动收起后再选中其它组件会重新展开
+const showProps = computed(() => !!editorStore.selectedComponentId && !ui.propsHidden)
+watch(() => editorStore.selectedComponentId, (id) => { if (id) ui.propsHidden = false })
 const DEMO_VERSION = '2026-09-10-high-fidelity-v9-page-manager'
 const DEMO_VERSION_KEY = 'h5-editor-demo-version'
 
@@ -34,15 +37,13 @@ onMounted(() => {
 
 <template>
   <div class="editor-view">
-    <Toolbar />
     <div class="editor-main">
       <ComponentPanel />
-      <PageManagerPanel />
       <section class="workspace-column">
         <WorkspaceToolbar />
         <div class="workspace-content">
           <Canvas />
-          <PropertyPanel />
+          <PropertyPanel v-if="showProps" />
         </div>
       </section>
     </div>

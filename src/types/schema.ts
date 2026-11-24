@@ -14,6 +14,7 @@ export interface ComponentSchema {
   name?: string // 图层名称，未设置时按组件类型显示
   hidden?: boolean // 隐藏：编辑、预览、导出都不显示
   locked?: boolean // 锁定：不能在画布上选中、移动或删除
+  free?: { x: number; y: number; w: number; h?: number } // 自由定位：相对页面左上角的绝对位置，仅顶层组件可用；缺省为流式布局
 }
 
 // 页面 Schema
