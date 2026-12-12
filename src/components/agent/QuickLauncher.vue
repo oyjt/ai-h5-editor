@@ -38,6 +38,7 @@ watch(() => ui.launcherVisible, async (visible) => {
 })
 
 async function goEditor() {
+  ui.openPanel('ai')
   if (route.path !== '/') await router.push('/')
 }
 

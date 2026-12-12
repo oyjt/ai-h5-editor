@@ -21,12 +21,12 @@ const isSelected=computed(()=>props.isEditing&&props.selectedId===props.schema.i
 const isHovered=computed(()=>props.isEditing&&props.hoveredId===props.schema.id&&!isSelected.value)
 
 function executeRuntimeAction(e:Event){
-  const action=props.schema.events?.clickAction as any
+  const action=props.schema.events?.clickAction
   if(!action||action.type==='none') return
   if(action.type==='navigate'&&action.url){
     const url=String(action.url)
     if(/^https?:\/\//i.test(url)) window.open(url,'_blank','noopener,noreferrer')
-    else window.location.href=url
+    else if (url.startsWith('/') && new URL(url, location.href).origin === location.origin) window.location.href=url
     return
   }
   if(action.type==='call'&&action.phone){ window.location.href=`tel:${String(action.phone).replace(/[^+\d]/g,'')}`;return }
@@ -142,7 +142,7 @@ function handleMouseLeave(){if(props.isEditing)emit('hover',null)}
 </script>
 
 <template>
-  <div ref="el" class="component-renderer" :class="{ 'is-free':!!schema.free,'is-hidden':schema.hidden,'is-locked':isEditing&&schema.locked,'is-selected':isSelected,'is-hovered':isHovered,'is-agent-selected':isAgentSelected,'is-interactive':!isEditing&&schema.events?.clickAction?.type&&schema.events?.clickAction?.type!=='none' }" :style="mergedStyles" :data-component-id="schema.id" @pointerdown="isFree && startTransform($event,'move')" @click="handleClick" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+  <div ref="el" class="component-renderer" :class="{ 'is-editing':isEditing, 'is-free':!!schema.free,'is-hidden':schema.hidden,'is-locked':isEditing&&schema.locked,'is-selected':isSelected,'is-hovered':isHovered,'is-agent-selected':isAgentSelected,'is-interactive':!isEditing&&schema.events?.clickAction?.type&&schema.events?.clickAction?.type!=='none' }" :style="mergedStyles" :data-component-id="schema.id" @pointerdown="isFree && startTransform($event,'move')" @click="handleClick" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
     <template v-if="isSelected&&isFree"><i v-for="h in HANDLES" :key="h" class="resize-handle free" :class="`h-${h}`" @pointerdown="startTransform($event,h)" /></template>
     <template v-else-if="isSelected"><i v-for="n in 8" :key="n" class="resize-handle" :class="`handle-${n}`" /></template>
     <component :is="componentConfig?.component" v-if="componentConfig" v-bind="resolvedProps" />
@@ -152,6 +152,10 @@ function handleMouseLeave(){if(props.isEditing)emit('hover',null)}
 </template>
 
 <style scoped>
+/* 编辑时让容器接收命中，组件自身的按钮和表单只在预览时交互。 */
+.component-renderer.is-editing > :not(.component-renderer,.resize-handle){pointer-events:none}
+.component-renderer.is-editing :deep(.ud-text-editing){pointer-events:auto}
+
 .component-renderer{position:relative;transition:outline-color var(--motion-fast) var(--ease-standard),box-shadow var(--motion-fast) var(--ease-standard),background-color var(--motion-fast) var(--ease-standard);isolation:isolate;cursor:default}.component-renderer.is-interactive{cursor:pointer}.component-renderer.is-hovered{outline:1px dashed var(--brand-500);outline-offset:-1px;background:rgba(23,105,255,.015)}.component-renderer.is-agent-selected{outline:2px dashed var(--brand-600);outline-offset:-2px;background:rgba(23,105,255,.06)}.component-renderer.is-selected{outline:2px solid var(--brand-600);outline-offset:-2px;z-index:8;box-shadow:0 0 0 1px rgba(23,105,255,.03)}.resize-handle{position:absolute;z-index:1001;width:8px;height:8px;border:2px solid var(--brand-600);border-radius:50%;background:var(--surface-1);box-shadow:0 1px 3px rgba(23,105,255,.2);pointer-events:none}.handle-1{left:-4px;top:-4px}.handle-2{left:50%;top:-4px;transform:translateX(-50%)}.handle-3{right:-4px;top:-4px}.handle-4{right:-4px;top:50%;transform:translateY(-50%)}.handle-5{right:-4px;bottom:-4px}.handle-6{left:50%;bottom:-4px;transform:translateX(-50%)}.handle-7{left:-4px;bottom:-4px}.handle-8{left:-4px;top:50%;transform:translateY(-50%)}.is-free{cursor:move}.resize-handle.free{pointer-events:auto;width:10px;height:10px;transform:translate(-50%,-50%);margin:0}.h-nw{left:0;top:0;cursor:nwse-resize}.h-n{left:50%;top:0;cursor:ns-resize}.h-ne{left:100%;top:0;cursor:nesw-resize}.h-e{left:100%;top:50%;cursor:ew-resize}.h-se{left:100%;top:100%;cursor:nwse-resize}.h-s{left:50%;top:100%;cursor:ns-resize}.h-sw{left:0;top:100%;cursor:nesw-resize}.h-w{left:0;top:50%;cursor:ew-resize}.unknown-component{display:flex;align-items:center;justify-content:center;gap:6px;padding:20px;background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:var(--radius-md);text-align:center;color:var(--text-muted);font-size:var(--font-size-md)}
 .is-hidden{display:none!important}.is-locked{cursor:default}
 </style>

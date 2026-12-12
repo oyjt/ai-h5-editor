@@ -16,20 +16,10 @@ import {
 import { nanoid } from 'nanoid'
 import { useHistoryStore } from './history'
 
-const PAGE_STORAGE_KEY = 'h5-editor-page'
-const PROJECT_STORAGE_KEY = 'h5-editor-project'
-
-interface StoredProject {
-  version: 1
-  currentPageIndex: number
-  pages: PageSchema[]
-}
+import { useProjectDocument } from './project-document'
 
 export const useEditorStore = defineStore('editor', () => {
-  const initialPage = createEmptyPageSchema()
-  const currentPage = ref<PageSchema>(initialPage)
-  const pages = ref<PageSchema[]>([initialPage])
-  const currentPageIndex = ref(0)
+  const { projectId, pages, currentPageIndex, currentPage, publishedAt, revision, saveState, markDirty, savePage, restore } = useProjectDocument()
   const selectedComponentId = ref<string | null>(null)
   const hoveredComponentId = ref<string | null>(null)
   const canvasZoom = ref(100)
@@ -44,28 +34,39 @@ export const useEditorStore = defineStore('editor', () => {
     return findComponentById(currentPage.value.components, hoveredComponentId.value)
   })
 
-  function syncCurrentPageToProject() {
-    if (!pages.value.length) pages.value = [currentPage.value]
-    pages.value[currentPageIndex.value] = currentPage.value
+  function clearSelection() {
+    selectedComponentId.value = null
+    hoveredComponentId.value = null
+    agentSelectionIds.value = []
+    snapGuides.value = []
   }
+
+  function pruneSelection() {
+    const exists = (id: string) => !!findComponentById(currentPage.value.components, id)
+    if (!selectedComponent.value) selectedComponentId.value = null
+    if (!hoveredComponent.value) hoveredComponentId.value = null
+    agentSelectionIds.value = agentSelectionIds.value.filter(exists)
+  }
+
+  function recordChange() {
+    useHistoryStore().pushHistory(currentPage.value)
+    markDirty()
+  }
+
   function resetHistory(page = currentPage.value) {
     const historyStore = useHistoryStore()
     historyStore.clear()
-    historyStore.pushHistory(cloneSchema(page))
+    historyStore.pushHistory(page)
   }
   function activatePage(index: number) {
     if (index < 0 || index >= pages.value.length) return false
-    syncCurrentPageToProject()
     currentPageIndex.value = index
-    currentPage.value = pages.value[index]
-    selectedComponentId.value = null
-    hoveredComponentId.value = null
+    clearSelection()
     resetHistory(currentPage.value)
     return true
   }
 
   function addPage(page?: PageSchema) {
-    syncCurrentPageToProject()
     const next = page || createEmptyPageSchema(`页面 ${pages.value.length + 1}`)
     if (!next.globalStyles) next.globalStyles = { backgroundColor: '#ffffff' }
     pages.value.push(next)
@@ -106,12 +107,11 @@ export const useEditorStore = defineStore('editor', () => {
       createTime: page.meta?.createTime ?? Date.now(),
       updateTime: Date.now(),
     }
-    if (index === currentPageIndex.value) currentPage.value = page
+    if (index === currentPageIndex.value) useHistoryStore().pushHistory(page)
     savePage()
     return true
   }
   function movePage(index: number, direction: 'up' | 'down') {
-    syncCurrentPageToProject()
     const target = direction === 'up' ? index - 1 : index + 1
     if (index < 0 || index >= pages.value.length || target < 0 || target >= pages.value.length) return false
     const activeId = currentPage.value.id
@@ -120,69 +120,64 @@ export const useEditorStore = defineStore('editor', () => {
     pages.value.splice(target, 0, page)
     const nextActiveIndex = pages.value.findIndex(item => item.id === activeId)
     currentPageIndex.value = Math.max(0, nextActiveIndex)
-    currentPage.value = pages.value[currentPageIndex.value]
     savePage()
     return true
   }
   function deletePage(index = currentPageIndex.value) {
     if (pages.value.length <= 1 || !pages.value[index]) return false
     pages.value.splice(index, 1)
-    const nextIndex = Math.min(index, pages.value.length - 1)
-    currentPageIndex.value = nextIndex
-    currentPage.value = pages.value[nextIndex]
-    selectedComponentId.value = null
-    hoveredComponentId.value = null
-    resetHistory(currentPage.value)
+    if (index === currentPageIndex.value) activatePage(Math.min(index, pages.value.length - 1))
+    else if (index < currentPageIndex.value) currentPageIndex.value--
     savePage()
     return true
   }
   function switchPage(index: number) {
+    if (index === currentPageIndex.value) return true
     const changed = activatePage(index)
     if (changed) savePage()
     return changed
   }
 
   function addComponent(component: ComponentSchema, parentId?: string, index?: number) {
-    const historyStore = useHistoryStore()
     if (parentId) {
       const parent = findComponentById(currentPage.value.components, parentId)
-      if (parent) {
-        if (!parent.children) parent.children = []
-        if (index !== undefined && index >= 0) parent.children.splice(index, 0, component)
-        else parent.children.push(component)
-      }
+      if (!parent) return
+      if (!parent.children) parent.children = []
+      if (index !== undefined && index >= 0) parent.children.splice(index, 0, component)
+      else parent.children.push(component)
     }
     else if (index !== undefined && index >= 0) currentPage.value.components.splice(index, 0, component)
     else currentPage.value.components.push(component)
-    syncCurrentPageToProject()
-    historyStore.pushHistory(cloneSchema(currentPage.value))
+    recordChange()
+    agentSelectionIds.value = []
     selectedComponentId.value = component.id
   }
   function updateComponentsOrder(components: ComponentSchema[]) {
+    const old = currentPage.value.components
+    const inserted = components.length > old.length && components.find(c => !old.some(item => item.id === c.id))
     currentPage.value.components = components
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
+    recordChange()
+    if (inserted) {
+      agentSelectionIds.value = []
+      selectedComponentId.value = inserted.id
+    }
   }
   function deleteComponent(id: string) {
     currentPage.value.components = removeComponentById(currentPage.value.components, id)
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
-    if (selectedComponentId.value === id) selectedComponentId.value = null
+    recordChange()
+    pruneSelection()
   }
   function moveComponentUp(id: string) {
     currentPage.value.components = moveComponentById(currentPage.value.components, id, 'up')
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
+    recordChange()
   }
   function moveComponentDown(id: string) {
     currentPage.value.components = moveComponentById(currentPage.value.components, id, 'down')
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
+    recordChange()
   }
   function updateComponent(id: string, updates: Partial<ComponentSchema>) {
     currentPage.value.components = updateComponentById(currentPage.value.components, id, updates)
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
+    recordChange()
   }
   function updateComponentProps(id: string, props: Record<string, any>) {
     const component = findComponentById(currentPage.value.components, id)
@@ -195,10 +190,9 @@ export const useEditorStore = defineStore('editor', () => {
 
   /** 把一次批量改动合并成一条历史记录，撤销时一步回到改动前 */
   function commitPageTransform(next: PageSchema) {
-    currentPage.value = next
-    syncCurrentPageToProject()
-    useHistoryStore().pushHistory(cloneSchema(currentPage.value))
-    if (selectedComponentId.value && !findComponentById(currentPage.value.components, selectedComponentId.value)) selectedComponentId.value = null
+    pages.value[currentPageIndex.value] = next
+    recordChange()
+    pruneSelection()
   }
   function updateGlobalStyles(styles: Record<string, any>) {
     const next = cloneSchema(currentPage.value)
@@ -283,10 +277,7 @@ export const useEditorStore = defineStore('editor', () => {
       if (component.type === 'image' && free.h !== undefined) { component.props.height = `${Math.round(free.h)}px`; component.props.width = '100%' }
     }
     else delete component.free
-    if (commit) {
-      syncCurrentPageToProject()
-      useHistoryStore().pushHistory(cloneSchema(currentPage.value))
-    }
+    if (commit) recordChange()
   }
   /** 流式 ↔ 自由定位。转为自由定位时按当前画面位置取坐标，视觉上不跳动；仅顶层组件可用 */
   function toggleFree(id: string) {
@@ -359,85 +350,61 @@ export const useEditorStore = defineStore('editor', () => {
     if (!page) return
     const pos = { x: Math.round(x), y: Math.round(y) }
     page.canvasPos = pos
-    if (index === currentPageIndex.value) currentPage.value.canvasPos = pos
   }
   /** 清除所有自定义位置，恢复按顺序横向排列 */
   function arrangePages() {
     for (const page of pages.value) delete page.canvasPos
-    delete currentPage.value.canvasPos
     savePage()
   }
   /** 撤销 / 重做时换入历史快照，但保留画框位置（位置不进历史） */
   function restoreCurrentPage(snapshot: PageSchema) {
     snapshot.canvasPos = currentPage.value.canvasPos
-    currentPage.value = snapshot
+    pages.value[currentPageIndex.value] = snapshot
+    markDirty()
+    pruneSelection()
   }
   function setCanvasZoom(value: number) { canvasZoom.value = Math.min(400, Math.max(10, Math.round(value))) }
   function setDeviceMode(value: 'mobile' | 'tablet') { deviceMode.value = value }
 
   function setCurrentPage(page: PageSchema) {
-    currentPage.value = page
     pages.value = [page]
     currentPageIndex.value = 0
-    selectedComponentId.value = null
-    hoveredComponentId.value = null
+    clearSelection()
     resetHistory(page)
   }
   function clearPage() {
     const empty = createEmptyPageSchema(currentPage.value.name || `页面 ${currentPageIndex.value + 1}`)
     empty.globalStyles = { backgroundColor: '#ffffff' }
-    currentPage.value = empty
-    syncCurrentPageToProject()
-    selectedComponentId.value = null
-    hoveredComponentId.value = null
+    pages.value[currentPageIndex.value] = empty
+    clearSelection()
     resetHistory(empty)
+    markDirty()
   }
 
-  function savePage() {
-    try {
-      syncCurrentPageToProject()
-      const project: StoredProject = { version: 1, currentPageIndex: currentPageIndex.value, pages: pages.value }
-      localStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(project))
-      localStorage.setItem(PAGE_STORAGE_KEY, JSON.stringify(currentPage.value))
-      return true
-    }
-    catch (error) {
-      console.error('保存页面失败:', error)
-      return false
-    }
+  function applyTemplate(schema: PageSchema) {
+    const { id, canvasPos } = currentPage.value
+    clearSelection()
+    commitPageTransform({ ...cloneSchema(schema), id, canvasPos })
   }
-  function loadPage() {
-    try {
-      const storedProject = localStorage.getItem(PROJECT_STORAGE_KEY)
-      if (storedProject) {
-        const project = JSON.parse(storedProject) as StoredProject
-        if (Array.isArray(project.pages) && project.pages.length) {
-          pages.value = project.pages
-          currentPageIndex.value = Math.min(Math.max(project.currentPageIndex || 0, 0), pages.value.length - 1)
-          currentPage.value = pages.value[currentPageIndex.value]
-          selectedComponentId.value = null
-          hoveredComponentId.value = null
-          resetHistory(currentPage.value)
-          return true
-        }
-      }
-      const saved = localStorage.getItem(PAGE_STORAGE_KEY)
-      if (!saved) return false
-      const page = JSON.parse(saved) as PageSchema
-      setCurrentPage(page)
-      return true
-    }
-    catch (error) {
-      console.error('加载页面失败:', error)
-      return false
-    }
+
+  function loadPage(id?: string) {
+    if (!restore(id)) return false
+    clearSelection()
+    resetHistory()
+    return true
   }
 
   return {
+    projectId,
+    revision,
+    publishedAt,
+    saveState,
+    applyTemplate,
     currentPage,
     pages,
     currentPageIndex,
     selectedComponentId,
+    clearSelection,
     hoveredComponentId,
     canvasZoom,
     deviceMode,

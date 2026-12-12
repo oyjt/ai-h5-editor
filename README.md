@@ -22,6 +22,7 @@
 ```bash
 pnpm install
 pnpm dev        # 本地开发
+pnpm test       # 核心回归测试
 pnpm build      # 构建
 pnpm preview    # 预览构建结果
 ```

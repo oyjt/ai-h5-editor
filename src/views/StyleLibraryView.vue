@@ -3,19 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PlatformHeader from '@/components/platform/PlatformHeader.vue'
 import { getTokensByGroup } from '@/design/tokens'
-import { useEditorStore } from '@/stores/editor'
 import { KIND_LABEL, useStyleLibraryStore, versionOf } from '@/stores/style-library'
 import type { CandidateKind } from '@/stores/style-library'
 
 const store = useStyleLibraryStore()
 const tab = ref<'all' | CandidateKind>('all')
 
-// 直接打开本页（刷新）时编辑器 store 还是空的，先从本地存储恢复项目
-function ensureProjectLoaded() {
-  const editor = useEditorStore()
-  if (editor.pages.length === 1 && editor.currentPage.components.length === 0) editor.loadPage()
-}
-onMounted(() => { ensureProjectLoaded(); store.rescan() })
+onMounted(() => { store.rescan() })
 
 const tabs: { id: 'all' | CandidateKind, label: string }[] = [
   { id: 'all', label: '全部' },

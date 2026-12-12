@@ -1,1 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="400" viewBox="0 0 750 400" role="img" aria-label="示例横幅"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4096ff"/><stop offset="1" stop-color="#1677ff"/></linearGradient></defs><rect width="750" height="400" fill="url(#g)"/><circle cx="375.0" cy="200.0" r="88.0" fill="#ffffff" fill-opacity="0.28"/><circle cx="615.0" cy="80.0" r="39.6" fill="#ffffff" fill-opacity="0.2"/><text x="375.0" y="361.6" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="24" fill="#ffffff" fill-opacity="0.9">示例横幅</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="630" viewBox="0 0 750 630" role="img" aria-label="夏日焕新季 · 限时好物，清凉一夏">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#55c5ff"/><stop offset=".5" stop-color="#a4edfa"/><stop offset="1" stop-color="#fffbcd"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#1387ef"/><stop offset=".45" stop-color="#02c5ed"/><stop offset="1" stop-color="#7decd1"/></linearGradient>
+    <linearGradient id="beach" x2="0" y2="1"><stop stop-color="#fff2bc"/><stop offset="1" stop-color="#ffd07b"/></linearGradient>
+    <linearGradient id="letters" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff8d8"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fffcb9"/><stop offset="1" stop-color="#ffcd43"/></radialGradient>
+    <path id="cloud" d="M0 52Q5 26 37 28C56 -11 111 -13 130 24Q158 18 176 46L210 52Z" fill="#fff"/>
+    <path id="bird" d="M0 0Q16 -6 24 7Q30 -9 52 -10" fill="none" stroke="#1473b0" stroke-width="4" stroke-linecap="round"/>
+    <path id="leaf" d="M0 0Q72 -104 205 -25L154 -29L163 -19L123 -22L132 -13L83 -13L95 -4Q45 -12 0 0"/>
+    <path id="shine" d="M0 -16Q2 -3 13 0Q3 2 0 16Q-2 3 -13 0Q-3 -2 0 -16" fill="#fff"/>
+    <text id="title" x="365" y="247" font-family="PingFang SC,Microsoft YaHei,Noto Sans CJK SC,sans-serif" font-weight="900" font-size="114" text-anchor="middle" letter-spacing="4">夏日焕新季</text>
+  </defs>
+  <rect width="750" height="630" fill="url(#sky)"/>
+  <circle cx="608" cy="146" r="95" fill="#fff39f" opacity=".3"/>
+  <circle cx="608" cy="146" r="78" fill="url(#sun)"/>
+  <use href="#cloud" transform="translate(-60 201) scale(1.3)"/><use href="#cloud" transform="translate(559 220) scale(1.5)"/>
+  <use href="#cloud" transform="translate(60 119) scale(.52)"/><use href="#cloud" transform="translate(399 97) scale(.36)"/>
+  <use href="#bird" transform="translate(145 100) scale(.85)"/><use href="#bird" transform="translate(194 79) scale(.55)"/>
+  <path d="M0 380V337Q55 310 119 350Q186 321 254 380M750 380V304Q690 310 668 330Q610 327 538 380" fill="#63ced3"/>
+  <path d="M0 382V353Q71 339 134 382M750 382V336Q671 333 593 382" fill="#2eb5c3"/>
+  <g transform="rotate(-5 375 196) skewX(-7) translate(25)" stroke-linejoin="round">
+    <use href="#title" y="14" fill="#0065b5" stroke="#0065b5" stroke-width="17"/>
+    <use href="#title" fill="#0087da" stroke="#0087da" stroke-width="15"/>
+    <use href="#title" fill="url(#letters)" stroke="#fff" stroke-width="2"/>
+    <rect x="172" y="284" width="390" height="65" rx="32" fill="#007ccc"/>
+    <rect x="172" y="278" width="390" height="65" rx="32" fill="#ffe477" stroke="#fff" stroke-width="4"/>
+    <text x="367" y="322" font-family="sans-serif" font-size="32" font-weight="bold" fill="#0b579f" text-anchor="middle" letter-spacing="4">限时好物 · 清凉一夏</text>
+  </g>
+  <text x="360" y="117" text-anchor="middle" fill="#095798" font-family="sans-serif" font-size="22" font-weight="bold" letter-spacing="5" transform="rotate(-5 360 117)">SUMMER SALE</text>
+  <rect y="378" width="750" height="252" fill="url(#sea)"/>
+  <path d="M0 390H234M255 390H447M40 416H190M289 404H351M358 400H454M510 412H652M183 447H224M362 453H582M406 479H475M98 501H266" stroke="#ccffff" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <g transform="translate(260 329)">
+    <path d="M-30 102Q0 119 78 101L59 121H-9Z" fill="#0067ae"/>
+    <path d="M0 101L34 12V95Z" fill="#fff"/><path d="M39 27L75 92H39Z" fill="#ff8352"/>
+  </g>
+  <path d="M0 465Q99 450 230 496T459 493T750 460V630H0" fill="url(#beach)" stroke="white" stroke-width="14"/>
+  <path d="M24 536Q140 513 234 565M323 593Q403 577 517 578" stroke="#ffbf65" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <g transform="translate(575 389) rotate(15)">
+    <path d="M0 0V200" stroke="#a26127" stroke-width="11" stroke-linecap="round"/>
+    <path d="M-169 62Q-143 -36 0 -43Q132 -44 169 62Z" fill="#ff5941"/>
+    <path d="M-118 62Q-99 -21 0 -43Q92 -22 118 62H51Q43 -3 0 -43Q-45 1 -51 62Z" fill="#fff8dc"/>
+    <path d="M-169 62Q-143 105 -118 62Q-82 106 -51 62Q0 111 51 62Q83 103 118 62Q148 102 169 62" fill="#ff7c54"/>
+    <circle cy="-44" r="9" fill="#ef4730"/>
+  </g>
+  <ellipse cx="183" cy="581" rx="86" ry="13" fill="#ee9950" opacity=".55"/>
+  <g transform="translate(173 516) rotate(-26)">
+    <circle r="69" fill="#fff9de"/>
+    <path d="M0 -69A69 69 0 0 1 68 9Q49 -17 8 -20Q18 -44 0 -69M8 -20Q-32 11 -21 66A69 69 0 0 1 -66 18Q-32 -17 8 -20" fill="#ff6445"/>
+    <path d="M8 -20Q49 8 37 58A69 69 0 0 0 68 9Q40 -6 8 -20M8 -20Q-34 -68 -64 -25Q-67 -54 -14 -67Q11 -52 8 -20" fill="#2d92ee"/>
+    <circle cx="7" cy="-20" r="13" fill="#ffcb30"/>
+  </g>
+  <g fill="#037b7f" transform="translate(-35 604)">
+    <use href="#leaf" transform="rotate(-66)"/><use href="#leaf" transform="rotate(-30)" fill="#06ab87"/><use href="#leaf" transform="rotate(14)" fill="#008d84"/>
+  </g>
+  <g transform="translate(781 612) scale(-1 1)" fill="#008986">
+    <use href="#leaf" transform="rotate(-43)"/><use href="#leaf" transform="rotate(-8)" fill="#0ab48d"/><use href="#leaf" transform="rotate(17)"/>
+  </g>
+  <use href="#shine" x="130" y="343"/><use href="#shine" x="683" y="126"/><use href="#shine" x="354" y="472"/><use href="#shine" x="54" y="403"/>
+</svg>

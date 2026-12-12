@@ -4,9 +4,9 @@
 
 import { blobToDataUrl, dataUrlToBlob, getAssetBlob, listAssets, restoreAsset } from './asset-db'
 
+import { readProject, parseProject, writeProject } from './project-storage'
+
 const FORMAT = 'ai-h5-editor-project'
-const PROJECT_KEY = 'h5-editor-project'
-const PAGE_KEY = 'h5-editor-page'
 
 interface ProjectFile {
   format: typeof FORMAT
@@ -14,10 +14,21 @@ interface ProjectFile {
   exportedAt: string
   project: unknown
   page: unknown
-  assets: { id: string, name: string, type: string, size: number, width?: number, height?: number, createdAt: number, dataUrl: string }[]
+  assets: {
+    id: string
+    name: string
+    type: string
+    size: number
+    width?: number
+    height?: number
+    createdAt: number
+    dataUrl: string
+  }[]
 }
 
-export async function exportProjectFile() {
+export async function exportProjectFile(id: string) {
+  const project = readProject(id)
+  if (!project) throw new Error('项目不存在')
   const assets: ProjectFile['assets'] = []
   for (const meta of listAssets()) {
     const blob = await getAssetBlob(meta.id)
@@ -29,8 +40,8 @@ export async function exportProjectFile() {
     format: FORMAT,
     version: 1,
     exportedAt: new Date().toISOString(),
-    project: JSON.parse(localStorage.getItem(PROJECT_KEY) || 'null'),
-    page: JSON.parse(localStorage.getItem(PAGE_KEY) || 'null'),
+    project,
+    page: project.pages[project.currentPageIndex],
     assets,
   }
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' })
@@ -41,15 +52,18 @@ export async function exportProjectFile() {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
-export async function importProjectFile(file: File) {
+export async function importProjectFile(file: File, id: string) {
   let data: ProjectFile
-  try { data = JSON.parse(await file.text()) }
-  catch { throw new Error('文件不是有效的 JSON') }
+  try {
+    data = JSON.parse(await file.text())
+  } catch {
+    throw new Error('文件不是有效的 JSON')
+  }
   if (data?.format !== FORMAT || !data.project) throw new Error('这不是 ai-h5-editor 的项目文件')
+  const project = parseProject(data.project)
   for (const item of data.assets ?? []) {
     const { dataUrl, ...meta } = item
     await restoreAsset(meta, await dataUrlToBlob(dataUrl))
   }
-  localStorage.setItem(PROJECT_KEY, JSON.stringify(data.project))
-  if (data.page) localStorage.setItem(PAGE_KEY, JSON.stringify(data.page))
+  writeProject(id, { ...project, trashed: false, updatedAt: Date.now() })
 }

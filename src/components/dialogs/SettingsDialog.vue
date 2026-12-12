@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useEditorStore } from '@/stores/editor'
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { exportProjectFile, importProjectFile } from '@/utils/project-file'
 import { useSettingsStore } from '@/stores/settings'
 
+const editor = useEditorStore()
 const settings = useSettingsStore()
 const fileInput = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
@@ -16,7 +18,7 @@ const sourceOptions = [
 
 async function exportFile() {
   busy.value = true
-  try { await exportProjectFile(); ElMessage.success('项目文件已导出') }
+  try { if (!editor.savePage()) throw new Error('保存失败'); await exportProjectFile(editor.projectId); ElMessage.success('项目文件已导出') }
   catch (error) { console.error(error); ElMessage.error('导出失败，请重试') }
   finally { busy.value = false }
 }
@@ -25,11 +27,11 @@ async function onImport(event: Event) {
   ;(event.target as HTMLInputElement).value = ''
   if (!file) return
   try {
-    await ElMessageBox.confirm('导入会覆盖当前浏览器里的项目数据，确定继续吗？', '导入项目文件', { type: 'warning', confirmButtonText: '覆盖并导入', cancelButtonText: '取消' })
+    await ElMessageBox.confirm('导入会覆盖当前作品，其他作品将保留，确定继续吗？', '导入项目文件', { type: 'warning', confirmButtonText: '覆盖并导入', cancelButtonText: '取消' })
   }
   catch { return }
   busy.value = true
-  try { await importProjectFile(file); ElMessage.success('导入成功，正在刷新'); setTimeout(() => location.reload(), 600) }
+  try { await importProjectFile(file, editor.projectId); editor.loadPage(editor.projectId); ElMessage.success('导入成功，正在刷新'); setTimeout(() => location.reload(), 600) }
   catch (error) { console.error(error); ElMessage.error(error instanceof Error ? error.message : '导入失败') }
   finally { busy.value = false }
 }
@@ -60,7 +62,7 @@ async function onImport(event: Event) {
 
     <section class="block">
       <h4>数据</h4>
-      <p class="note">所有项目和素材只存在当前浏览器。换设备或清理缓存前，请先导出项目文件。</p>
+      <p class="note">每次导出包含当前作品及本机上传素材。清理缓存前，请分别备份需要保留的作品。</p>
       <div class="row">
         <ElButton :loading="busy" @click="exportFile">导出项目文件</ElButton>
         <ElButton :loading="busy" @click="fileInput?.click()">导入项目文件</ElButton>

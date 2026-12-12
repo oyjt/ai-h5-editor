@@ -1,67 +1,72 @@
 <script setup lang="ts">
-/**
- * 独立预览页面
- */
-import { ref, onMounted } from 'vue'
-import { parsePreviewURL } from '@/utils/export'
+import { ref, shallowRef } from 'vue'
+import { ElButton, ElInput, ElEmpty } from 'element-plus'
+import { readPageLink } from '@/utils/page-link'
 import type { PageSchema } from '@/types/schema'
 import PageRenderer from '@/components/renderer/PageRenderer.vue'
-import { ElEmpty } from 'element-plus'
 
-// 页面数据
-const pageSchema = ref<PageSchema | null>(null)
+const url = new URL(window.location.href)
+const locked = url.hash.startsWith('#locked1=')
+const page = shallowRef<PageSchema>()
+const password = ref('')
+const loading = ref(false)
+const error = ref('')
 
-// 加载页面数据
-onMounted(() => {
-  // 从 URL 参数解析页面数据
-  const data = parsePreviewURL()
-  if (data) {
-    pageSchema.value = data
+async function openPage() {
+  loading.value = true
+  error.value = ''
+  try {
+    page.value = await readPageLink(url, password.value)
+    password.value = ''
+    document.title = page.value.name
+  } catch {
+    error.value = locked ? '密码错误或链接已损坏' : '预览链接无效，请重新生成'
+  } finally {
+    loading.value = false
   }
-})
+}
+if (!locked) void openPage()
 </script>
 
 <template>
-  <div class="preview-view">
-    <div v-if="!pageSchema" class="empty-state">
-      <ElEmpty description="无效的预览链接" />
-    </div>
-
-    <div v-else class="preview-container">
-      <PageRenderer
-        :schema="pageSchema"
-        :is-editing="false"
-      />
-    </div>
-  </div>
+  <main class="preview-view">
+    <div v-if="page" class="preview-container"><PageRenderer :schema="page" /></div>
+    <form v-else-if="locked" @submit.prevent="openPage">
+      <strong>请输入访问密码</strong>
+      <ElInput v-model="password" aria-label="访问密码" type="password" show-password />
+      <p v-if="error" role="alert">{{ error }}</p>
+      <ElButton type="primary" native-type="submit" :loading="loading" :disabled="!password">查看页面</ElButton>
+    </form>
+    <ElEmpty v-else-if="error" :description="error" />
+  </main>
 </template>
 
 <style scoped>
 .preview-view {
-  width: 100%;
-  min-height: 100vh;
-  background: #f5f7fa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100%;
+  overflow: auto;
+  background: var(--surface-0);
 }
-
-.empty-state {
-  padding: 40px;
-}
-
 .preview-container {
   width: 100%;
   max-width: 750px;
-  min-height: 100vh;
-  background: #fff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  min-height: 100%;
+  margin: auto;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-xs);
 }
-
-@media (max-width: 750px) {
-  .preview-container {
-    max-width: 100%;
-    box-shadow: none;
-  }
+form {
+  display: grid;
+  width: min(360px, 92%);
+  margin: 20vh auto;
+  padding: 24px;
+  gap: 16px;
+  background: var(--surface-1);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+}
+p {
+  color: var(--danger-700);
+  font-size: 13px;
 }
 </style>

@@ -53,7 +53,7 @@ docs/                 # 文档
 
 | 数据 | 位置 |
 | --- | --- |
-| 项目与页面 | localStorage（`h5-editor-project`） |
+| 项目与页面 | localStorage 使用 `h5-editor-project:<id>`，`h5-editor-active` 记录当前作品。默认作品兼容 `h5-editor-project` 和旧版 `h5-editor-page` |
 | 上传的图片 | IndexedDB（`ai-h5-assets`），页面里以 `asset://<id>` 引用 |
 | 设置（示例图来源、模型 Key） | localStorage（`ai-h5-settings`） |
 | 风格库 | localStorage（`ai-h5-style-libraries`） |

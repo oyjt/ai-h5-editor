@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { ComponentSchema } from '@/types/schema'
+import type { ClickAction, ComponentSchema } from '@/types/schema'
 import { ElInput, ElOption, ElSelect } from 'element-plus'
 
 interface Props { component: ComponentSchema }
 const props = defineProps<Props>()
-const emit = defineEmits<{ updateEvent: [key: string, value: any] }>()
+const emit = defineEmits<{ updateEvent: [key: 'clickAction', value: ClickAction | null] }>()
 const events = computed(() => props.component.events || {})
-const clickActionType = ref(events.value.clickAction?.type || 'none')
+const clickActionType = ref<ClickAction['type']>(events.value.clickAction?.type || 'none')
 const clickActionConfig = ref({ url: events.value.clickAction?.url || '', phone: events.value.clickAction?.phone || '', customJs: events.value.clickAction?.customJs || '' })
 const urlError = computed(() => clickActionType.value === 'navigate' && !!clickActionConfig.value.url && !/^(https?:\/\/|\/)/.test(clickActionConfig.value.url))
 const phoneError = computed(() => clickActionType.value === 'call' && !!clickActionConfig.value.phone && !/^\+?[\d\s-]{6,20}$/.test(clickActionConfig.value.phone))
@@ -18,7 +18,7 @@ const actionTypeOptions = [
 ]
 function updateClickAction() {
   if (clickActionType.value === 'none') return emit('updateEvent', 'clickAction', null)
-  const action: any = { type: clickActionType.value }
+  const action: ClickAction = { type: clickActionType.value }
   if (clickActionType.value === 'navigate') action.url = clickActionConfig.value.url
   if (clickActionType.value === 'call') action.phone = clickActionConfig.value.phone
   if (clickActionType.value === 'custom') action.customJs = clickActionConfig.value.customJs

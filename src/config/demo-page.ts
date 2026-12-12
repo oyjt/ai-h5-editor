@@ -1,20 +1,9 @@
 import type { PageSchema } from '@/types/schema'
-import { createEmptyPageSchema, createComponentSchema } from '@/utils/schema-generator'
-import { getComponentConfig } from './component-registry'
+import { createEmptyPageSchema } from '@/utils/schema-generator'
+import { createRegisteredComponent } from './component-registry'
 
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
 
-function createFromRegistry(type: string, props: Record<string, unknown> = {}, styles: Record<string, unknown> = {}) {
-  const config = getComponentConfig(type)
-  if (!config)
-    throw new Error(`Unknown component type: ${type}`)
-
-  return createComponentSchema(
-    type,
-    { ...config.defaultProps, ...props },
-    { ...config.defaultStyles, ...styles },
-  )
-}
 
 export function createMarketingDemoPage(): PageSchema {
   const page = createEmptyPageSchema('夏日焕新 · 营销活动页')
@@ -29,7 +18,7 @@ export function createMarketingDemoPage(): PageSchema {
   page.globalStyles = { backgroundColor: '#ffffff' }
 
   page.components = [
-    createFromRegistry('image', {
+    createRegisteredComponent('image', {
       src: asset('marketing/summer-hero.svg'),
       alt: '夏日焕新季',
       width: '100%',
@@ -42,13 +31,13 @@ export function createMarketingDemoPage(): PageSchema {
       textAlign: 'center',
       opacity: 1,
     }),
-    createFromRegistry('coupon', {}, { margin: '0' }),
-    createFromRegistry('goodsList', {
+    createRegisteredComponent('coupon', {}, { margin: '0' }),
+    createRegisteredComponent('goodsList', {
       productOneImage: asset('marketing/product-sunscreen.svg'),
       productTwoImage: asset('marketing/product-headphones.svg'),
     }, { margin: '0' }),
-    createFromRegistry('marketingForm', {}, { margin: '0' }),
-    createFromRegistry('tabbar', {
+    createRegisteredComponent('marketingForm', {}, { margin: '0' }),
+    createRegisteredComponent('tabbar', {
       tabs: [
         { name: 'home', text: '首页', icon: 'i-tabler-home', activeIcon: 'i-tabler-home-filled' },
         { name: 'activity', text: '活动', icon: 'i-tabler-heart', activeIcon: 'i-tabler-heart-filled' },

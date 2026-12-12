@@ -2,7 +2,6 @@
 /**
  * 按钮组件 Widget
  */
-import { computed } from 'vue'
 import { Button as VanButton } from 'vant'
 
 interface Props {

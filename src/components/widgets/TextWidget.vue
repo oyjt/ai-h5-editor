@@ -2,14 +2,14 @@
 /**
  * 文本组件 Widget
  */
-import { computed } from 'vue'
+import { computed, type CSSProperties } from 'vue'
 
 interface Props {
   content?: string
   fontSize?: string
   color?: string
   fontWeight?: string
-  textAlign?: string
+  textAlign?: CSSProperties['textAlign']
   lineHeight?: string
 }
 

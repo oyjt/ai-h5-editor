@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useUiStore } from '@/stores/ui'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAgentStore } from '@/stores/agent'
 
+const ui = useUiStore()
 const agent = useAgentStore()
 const router = useRouter()
 const route = useRoute()
@@ -35,6 +37,7 @@ watch(running, (value, old) => {
 const visible = computed(() => !!running.value || lingering.value)
 
 function open() {
+  ui.openPanel('ai')
   agent.switchSession(info.value.session.id)
   if (route.path !== '/') void router.push('/')
 }

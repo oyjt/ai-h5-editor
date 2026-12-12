@@ -1,55 +1,86 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { watch } from 'vue'
 import WorkspaceToolbar from '@/components/editor/WorkspaceToolbar.vue'
-import ComponentPanel from '@/components/editor/ComponentPanel.vue'
+import EditorSidebar from '@/components/editor/EditorSidebar.vue'
 import Canvas from '@/components/editor/Canvas.vue'
 import PropertyPanel from '@/components/editor/PropertyPanel.vue'
 import { useEditorStore } from '@/stores/editor'
 import { useUiStore } from '@/stores/ui'
-import { createMarketingDemoPage } from '@/config/demo-page'
 
-const editorStore = useEditorStore()
+const editor = useEditorStore()
 const ui = useUiStore()
-// 选中组件时才显示属性面板；手动收起后再选中其它组件会重新展开
-const showProps = computed(() => !!editorStore.selectedComponentId && !ui.propsHidden)
-watch(() => editorStore.selectedComponentId, (id) => { if (id) ui.propsHidden = false })
-const DEMO_VERSION = '2026-09-10-high-fidelity-v9-page-manager'
-const DEMO_VERSION_KEY = 'h5-editor-demo-version'
-
-function selectHero() {
-  const hero = editorStore.currentPage.components[0]
-  if (hero) editorStore.selectComponent(hero.id)
-}
-
-onMounted(() => {
-  const versionMatched = localStorage.getItem(DEMO_VERSION_KEY) === DEMO_VERSION
-  const restored = versionMatched ? editorStore.loadPage() : false
-
-  if (!restored) {
-    editorStore.setCurrentPage(createMarketingDemoPage())
-    editorStore.savePage()
-    localStorage.setItem(DEMO_VERSION_KEY, DEMO_VERSION)
-  }
-
-  selectHero()
-})
+watch(
+  () => editor.selectedComponentId,
+  (id) => {
+    if (id) ui.propsHidden = false
+  },
+)
 </script>
 
 <template>
   <div class="editor-view">
-    <div class="editor-main">
-      <ComponentPanel />
-      <section class="workspace-column">
-        <WorkspaceToolbar />
-        <div class="workspace-content">
-          <Canvas />
-          <PropertyPanel v-if="showProps" />
-        </div>
-      </section>
-    </div>
+    <WorkspaceToolbar />
+    <main class="editor-main">
+      <EditorSidebar />
+      <Canvas />
+      <template v-if="editor.selectedComponent">
+        <button v-if="ui.propsHidden" class="reopen" title="展开属性面板" @click="ui.propsHidden = false">
+          <i class="i-tabler-layout-sidebar-right-expand" /> 属性
+        </button>
+        <PropertyPanel v-else />
+      </template>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.editor-view{width:100%;height:100%;display:flex;flex-direction:column;background:var(--editor-bg-primary);min-width:1280px}.editor-main{flex:1;min-height:0;display:flex;overflow:hidden}.workspace-column{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}.workspace-content{flex:1;min-height:0;display:flex;overflow:hidden}@media(max-width:1380px){.editor-view{min-width:1180px}}
+.editor-view {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--surface-0);
+}
+.editor-main {
+  display: flex;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+.reopen {
+  position: absolute;
+  right: 12px;
+  top: 84px;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 12px;
+}
+.reopen:hover {
+  color: var(--brand-600);
+}
+@media (max-width: 1100px) {
+  .editor-view {
+    --left-panel-width: 252px;
+    --editor-rail-width: 54px;
+  }
+}
+@media (max-width: 899px) {
+  .editor-view::before {
+    content: '请使用宽度至少为 900px 的桌面窗口编辑';
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--surface-0);
+    z-index: 9999;
+    font-size: 14px;
+  }
+}
 </style>

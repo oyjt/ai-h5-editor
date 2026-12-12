@@ -9,7 +9,7 @@ export interface ComponentSchema {
   type: string // 组件类型：'text' | 'image' | 'button' | 'form' | ...
   props: Record<string, any> // 组件属性
   styles: Record<string, any> // 组件样式
-  events?: Record<string, string> // 事件绑定
+  events?: { clickAction?: ClickAction } // 事件绑定
   children?: ComponentSchema[] // 子组件
   name?: string // 图层名称，未设置时按组件类型显示
   hidden?: boolean // 隐藏：编辑、预览、导出都不显示
@@ -42,4 +42,11 @@ export interface PageMeta {
 export interface SchemaValidationResult {
   valid: boolean // 是否有效
   errors: string[] // 错误信息列表
+}
+
+export interface ClickAction {
+  type: 'none' | 'navigate' | 'call' | 'submit' | 'custom'
+  url?: string
+  phone?: string
+  customJs?: string
 }

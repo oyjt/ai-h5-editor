@@ -1,25 +1,18 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import QRCode from 'qrcode'
+import { computed, ref } from 'vue'
+import { usePageLink } from '@/composables/usePageLink'
 import { ElMessage } from 'element-plus'
 import PlatformHeader from '@/components/platform/PlatformHeader.vue'
 import { auditTokens, generateCode } from '@/design/codegen'
 import { validatePage } from '@/design/spec-validator'
 import { useEditorStore } from '@/stores/editor'
-import { generatePreviewURL, inlineAssets } from '@/utils/export'
 import type { ComponentSchema, PageSchema } from '@/types/schema'
 
 const editor = useEditorStore()
-// 直接打开本页（刷新）时编辑器 store 还是空的，先从本地存储恢复项目
-function ensureProjectLoaded() {
-  const editor = useEditorStore()
-  if (editor.pages.length === 1 && editor.currentPage.components.length === 0) editor.loadPage()
-}
-ensureProjectLoaded()
 const picked = ref(editor.currentPageIndex)
 const tab = ref<'vue' | 'css' | 'dsl'>('vue')
 
-const pages = computed<PageSchema[]>(() => editor.pages.map((page, index) => (index === editor.currentPageIndex ? editor.currentPage : page)))
+const pages = computed<PageSchema[]>(() => editor.pages)
 const page = computed(() => pages.value[Math.min(picked.value, pages.value.length - 1)])
 const code = computed(() => generateCode(page.value))
 const audit = computed(() => auditTokens(page.value))
@@ -38,20 +31,7 @@ const checks = computed(() => [
   { ok: audit.value.refs > 0, label: `${audit.value.refs} 处 Token 引用` },
 ])
 
-const qr = ref('')
-const qrNote = ref('')
-watch(page, async (value) => {
-  qr.value = ''
-  const url = generatePreviewURL(value)
-  const local = /^https?:\/\/(localhost|127\.|192\.168\.|10\.)/.test(url)
-  try {
-    qr.value = await QRCode.toDataURL(url, { width: 220, margin: 1 })
-    qrNote.value = local ? '当前是本机地址，手机需与电脑在同一局域网并能访问该地址。页面里的本地上传图片不会带到手机上。' : '页面数据编码在链接中，页面里的本地上传图片不会带到手机上。'
-  }
-  catch {
-    qrNote.value = '页面内容过大，装不进二维码。请用「在新窗口预览」，或到设置里导出项目文件。'
-  }
-}, { immediate: true, deep: true })
+const { url, qr, note: qrNote } = usePageLink(() => page.value)
 
 async function copy() {
   try {
@@ -69,8 +49,8 @@ function download() {
   link.click()
   URL.revokeObjectURL(url)
 }
-async function preview() {
-  window.open(generatePreviewURL(await inlineAssets(page.value)), '_blank')
+function preview() {
+  window.open(url.value, '_blank', 'noopener,noreferrer')
 }
 </script>
 
@@ -82,7 +62,7 @@ async function preview() {
         <div><h1>设计转代码</h1><p>当前项目的页面，按风格库 Token 生成 Vue 组件、CSS 与 Design DSL</p></div>
         <div class="actions">
           <button type="button" class="ghost" @click="download">下载 {{ FILE[tab].name }}</button>
-          <button type="button" class="solid" @click="preview">在新窗口预览</button>
+          <button type="button" class="solid" :disabled="!url" @click="preview">在新窗口预览</button>
         </div>
       </header>
 

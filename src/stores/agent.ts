@@ -11,7 +11,7 @@ import type { AgentContext, AgentMode, AgentPatch, Deviation } from '@/agent/typ
 import { getComponentConfig } from '@/config/component-registry'
 import { validatePage, violationsToPatches } from '@/design/spec-validator'
 import type { Violation } from '@/design/spec-validator'
-import { cloneSchema, findComponentById } from '@/utils/schema-generator'
+import { cloneSchema, createEmptyPageSchema, findComponentById } from '@/utils/schema-generator'
 import { useEditorStore } from './editor'
 import { useSettingsStore } from './settings'
 
@@ -110,9 +110,7 @@ export const useAgentStore = defineStore('agent', () => {
     for (const patch of patches) {
       if (patch.op === 'create_page') {
         flush()
-        const page = editor.addPage()
-        page.name = patch.name
-        if (page.meta) page.meta.title = patch.name
+        editor.addPage(createEmptyPageSchema(patch.name))
         applied++
       }
       else segment.push(patch)
@@ -127,6 +125,9 @@ export const useAgentStore = defineStore('agent', () => {
     const text = prompt.trim()
     const session = active.value
     if (!text || session.running) return
+    const editor = useEditorStore()
+    const projectId = editor.projectId
+    const pageId = editor.currentPage.id
     const context = buildContext()
     const scope = context.selection.length ? `选区：${context.selection.map(item => item.name).join('、')}` : undefined
     if (session.title.startsWith('新会话')) session.title = text.slice(0, 14)
@@ -147,6 +148,11 @@ export const useAgentStore = defineStore('agent', () => {
       if (!plan.patches.length) {
         target.text = '这条需求我没能转成具体改动，可以先在画布上选中组件，或者说得更具体一点。'
         target.status = 'done'
+        return
+      }
+      if (editor.projectId !== projectId || editor.currentPage.id !== pageId) {
+        target.text = '当前作品或页面已切换，本次改动未应用。请回到原页面后重试。'
+        target.status = 'error'
         return
       }
       const result = runPatches(plan.patches)

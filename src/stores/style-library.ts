@@ -94,7 +94,7 @@ export const useStyleLibraryStore = defineStore('style-library', () => {
 
   function projectPages(): PageSchema[] {
     const editor = useEditorStore()
-    return editor.pages.map((page, index) => (index === editor.currentPageIndex ? editor.currentPage : page))
+    return editor.pages
   }
 
   function syncValidator() {

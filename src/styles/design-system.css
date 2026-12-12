@@ -89,10 +89,10 @@
 
   /* Layout */
   --header-height:60px;
-  --workspace-toolbar-height:48px;
-  --editor-rail-width:56px;
+  --workspace-toolbar-height:60px;
+  --editor-rail-width:64px;
   --left-panel-width:300px;
-  --property-panel-width:300px;
+  --property-panel-width:332px;
 
   /* Motion */
   --motion-fast:120ms;

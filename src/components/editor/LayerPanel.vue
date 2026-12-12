@@ -90,7 +90,7 @@ function bulkRemove() {
 
 <template>
   <div class="layer-panel">
-    <div class="rail-panel-title"><div><strong>图层</strong><span>点击选中，Shift / Ctrl 多选，双击重命名</span></div><i class="i-tabler-stack-2" /></div>
+    <p class="layer-help">Shift / Ctrl 多选，双击重命名</p>
 
     <div v-if="!rows.length" class="layer-empty"><i class="i-tabler-stack-2" /><strong>当前页面还没有组件</strong><span>从组件库拖入，或让 AI 生成</span></div>
 
@@ -134,6 +134,7 @@ function bulkRemove() {
 </template>
 
 <style scoped>
+.layer-help{padding:12px 16px 0;font-size:12px;color:var(--text-secondary)}
 .layer-panel{flex:1;min-height:0;display:flex;flex-direction:column}
 .bulk-bar{margin:0 12px 12px;padding:8px 10px;border:1px solid var(--border-brand);border-radius:var(--radius-md);background:var(--brand-50);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--brand-600)}
 .bulk-bar{flex-wrap:wrap}.bulk-bar>div{display:flex;gap:2px;flex-wrap:wrap}.bulk-bar button{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--brand-600);cursor:pointer;display:grid;place-items:center}.bulk-bar button:hover{background:var(--brand-100)}.bulk-bar button.danger{color:#ef4444}

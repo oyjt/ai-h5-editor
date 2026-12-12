@@ -105,23 +105,3 @@ export function exportAsHTML(schema: PageSchema): string {
 export async function downloadHTML(schema: PageSchema, filename = 'page.html') {
   triggerDownload(exportAsHTML(await inlineAssets(schema)), 'text/html;charset=utf-8', filename)
 }
-
-export function generatePreviewURL(schema: PageSchema): string {
-  const encoded = encodeURIComponent(JSON.stringify(schema))
-  const route = `${window.location.origin}${import.meta.env.BASE_URL}preview`
-  return `${route}?data=${encoded}`
-}
-
-export function parsePreviewURL(): PageSchema | null {
-  try {
-    const searchParams = new URLSearchParams(window.location.search)
-    const legacyParams = new URLSearchParams(window.location.hash.split('?')[1] || '')
-    const data = searchParams.get('data') || legacyParams.get('data')
-    if (!data) return null
-    return JSON.parse(decodeURIComponent(data)) as PageSchema
-  }
-  catch (error) {
-    console.error('解析预览 URL 失败:', error)
-    return null
-  }
-}

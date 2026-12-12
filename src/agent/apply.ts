@@ -3,8 +3,8 @@
  */
 
 import type { ComponentSchema, PageSchema } from '@/types/schema'
-import { getComponentConfig } from '@/config/component-registry'
-import { cloneSchema, createComponentSchema, findComponentById, removeComponentById } from '@/utils/schema-generator'
+import { getComponentConfig, createRegisteredComponent } from '@/config/component-registry'
+import { cloneSchema, findComponentById, removeComponentById } from '@/utils/schema-generator'
 import type { AgentPatch } from './types'
 
 export interface ApplyResult {
@@ -25,11 +25,7 @@ export function applyPatchesToPage(source: PageSchema, patches: AgentPatch[]): A
     if (patch.op === 'append_component') {
       const config = getComponentConfig(patch.type)
       if (!config) { errors.push(`未知组件类型：${patch.type}`); continue }
-      const component: ComponentSchema = createComponentSchema(
-        patch.type,
-        { ...config.defaultProps, ...patch.props },
-        { ...config.defaultStyles, ...patch.styles },
-      )
+      const component: ComponentSchema = createRegisteredComponent(patch.type, patch.props, patch.styles)
       page.components.push(component)
       createdIds.push(component.id)
       applied++

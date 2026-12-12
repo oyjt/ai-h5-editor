@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" role="img" aria-label="示例商品"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#95de64"/><stop offset="1" stop-color="#389e0d"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><rect x="168.0" y="168.0" width="264.0" height="264.0" rx="39.6" fill="#ffffff" fill-opacity="0.28"/><rect x="60.0" y="432.0" width="180.0" height="48.0" rx="24.0" fill="#ffffff" fill-opacity="0.22"/><text x="300.0" y="542.4" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="36" fill="#ffffff" fill-opacity="0.9">示例商品</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#fff8d7"/><stop offset="1" stop-color="#ffc16d"/></linearGradient>
+    <linearGradient id="gold"><stop stop-color="#c48428"/><stop offset=".2" stop-color="#ffd684"/><stop offset=".5" stop-color="#ffefb8"/><stop offset=".9" stop-color="#eba541"/><stop offset="1" stop-color="#ffce74"/></linearGradient>
+  </defs>
+  <rect width="480" height="320" fill="url(#back)"/>
+  <circle cx="367" cy="80" r="110" fill="#fff2c5"/>
+  <path fill="#ffd180" d="M0 200 480 291V320H0"/>
+  <ellipse cx="261" cy="277" rx="109" ry="15" fill="#e6933c" opacity=".55"/>
+  <g transform="translate(245 155) rotate(13)" fill="url(#gold)">
+    <rect x="-53" y="-129" width="106" height="88" rx="19"/>
+    <rect x="-53" y="-52" width="106" height="185" rx="23" stroke="#ba7f37" stroke-width="1"/>
+    <path d="M-49 -53H49" stroke="#fffce4" stroke-width="4"/>
+    <g text-anchor="middle" fill="#915019" font-family="sans-serif" font-weight="bold">
+      <circle cy="4" r="14" fill="#fab432"/><path d="M-21 3H21" stroke="#ffefb8" stroke-width="5"/>
+      <text y="40" font-size="15" letter-spacing="2">SUNCARE</text>
+      <text y="59" font-size="10">UV PROTECT</text>
+      <text y="99" font-size="20">SPF 50+</text>
+    </g>
+  </g>
+</svg>
