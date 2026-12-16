@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useImageRetry } from '@/composables/useImageRetry'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useEditorStore } from '@/stores/editor'
@@ -13,6 +14,13 @@ const editorStore = useEditorStore()
 const pickingBackground = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
 const assetName = ref('图片素材')
+const imageFailed = ref(false)
+const retry = useImageRetry()
+function retryImage() {
+  if (!previewSrc.value) return chooseImage()
+  imageFailed.value = false
+  retry.emit(previewSrc.value)
+}
 const assetDimensions = ref('')
 const assetSize = ref('图片素材')
 const sections = ref<Record<string, boolean>>({
@@ -155,14 +163,17 @@ function refreshAssetMeta(rawSrc: string) {
     }
     assetSize.value = '图片素材'
   }
-  const image = new Image()
-  image.onload = () => {
-    if (rawSrc === selectedImageSrc.value) assetDimensions.value = `${image.naturalWidth} × ${image.naturalHeight}`
-  }
-  image.src = src
 }
 
-watch(selectedImageSrc, refreshAssetMeta, { immediate: true })
+function onImageLoad(event: Event) {
+  const image = event.target as HTMLImageElement
+  assetDimensions.value = `${image.naturalWidth} × ${image.naturalHeight}`
+}
+
+watch([selectedImageSrc, previewSrc], ([raw]) => {
+  imageFailed.value = false
+  refreshAssetMeta(raw)
+}, { immediate: true })
 </script>
 <template>
   <div v-if="selectedComponent && componentConfig" class="image-panel">
@@ -173,10 +184,13 @@ watch(selectedImageSrc, refreshAssetMeta, { immediate: true })
       </button>
       <div v-show="sections.image" class="section-content">
         <div class="asset-row">
-          <img :src="previewSrc" alt="当前图片" />
+          <button v-if="imageFailed || !previewSrc" class="retry" @click="retryImage">
+            <i class="i-tabler-photo-off" />{{ previewSrc ? '点击重试' : '选择图片' }}
+          </button>
+          <img v-else :key="previewSrc" :src="previewSrc" alt="当前图片" @load="onImageLoad" @error="imageFailed = true" />
           <div class="asset-info">
             <strong>{{ assetName }}</strong
-            ><span>{{ assetDimensions ? assetDimensions + ' · ' : '' }}{{ assetSize }}</span>
+            ><span>{{ imageFailed ? '图片加载失败' : [assetDimensions, assetSize].filter(Boolean).join(' · ') }}</span>
             <div class="asset-actions">
               <button @click="chooseImage()"><i class="i-tabler-replace" />更换图片</button
               ><button @click="resetCrop"><i class="i-tabler-crop" />重置</button>
@@ -451,7 +465,7 @@ watch(selectedImageSrc, refreshAssetMeta, { immediate: true })
   gap: 11px;
   align-items: start;
 }
-.asset-row img {
+.asset-row .retry, .asset-row img {
   width: 94px;
   height: 77px;
   object-fit: cover;
@@ -459,6 +473,16 @@ watch(selectedImageSrc, refreshAssetMeta, { immediate: true })
   border: 1px solid var(--border-default);
   background: var(--surface-2);
 }
+.asset-row .retry {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+.asset-row .retry:hover { color: var(--brand-600); border-color: currentColor; }
 .asset-info {
   min-width: 0;
 }
@@ -632,7 +656,7 @@ watch(selectedImageSrc, refreshAssetMeta, { immediate: true })
   .asset-row {
     grid-template-columns: 76px 1fr;
   }
-  .asset-row img {
+  .asset-row .retry, .asset-row img {
     width: 76px;
   }
   .asset-actions button {

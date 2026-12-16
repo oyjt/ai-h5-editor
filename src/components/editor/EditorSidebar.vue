@@ -85,7 +85,7 @@ button {
   gap: 4px;
   height: 56px;
   font-size: 11px;
-  position: relative;
+  border-radius: var(--radius-lg);
 }
 .left-rail button i {
   font-size: 21px;
@@ -99,15 +99,9 @@ button:hover {
   color: var(--brand-600);
   font-weight: 600;
 }
-.left-rail button[aria-pressed='true']::before {
-  content: '';
-  position: absolute;
-  left: -7px;
-  width: 3px;
-  top: 12px;
-  bottom: 12px;
-  background: var(--brand-600);
-  border-radius: 0 3px 3px 0;
+.left-rail button:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 2px;
 }
 .settings {
   margin-top: auto;

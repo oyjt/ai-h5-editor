@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useImageRetry } from '@/composables/useImageRetry'
 import { Image as VanImage } from 'vant'
 
 interface Props {
@@ -22,6 +23,11 @@ const props = withDefaults(defineProps<Props>(), {
   borderRadius: '0',
 })
 
+const attempt = ref(0)
+useImageRetry().on(src => {
+  if (src === props.src) attempt.value++
+})
+
 const imageStyle = computed(() => ({
   '--image-object-position': props.objectPosition,
 }))
@@ -29,6 +35,7 @@ const imageStyle = computed(() => ({
 
 <template>
   <VanImage
+    :key="attempt"
     :src="src"
     :alt="alt"
     :width="width"

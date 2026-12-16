@@ -42,7 +42,14 @@ export function localSampleFor(url: string): string {
   return `${import.meta.env.BASE_URL}samples/${pool[hash(url) % pool.length]}.svg`
 }
 
+// 旧作品保存了部署目录和已下线的 JPG 文件名，仅映射内置素材。
+export function resolveMarketingImage(value: string) {
+  const match = /^(?:\/?ai-h5-editor\/|\/|\.\/)?marketing\/(summer-hero|product-sunscreen|product-headphones)\.(?:jpg|svg)([?#].*)?$/.exec(value)
+  return match ? `${import.meta.env.BASE_URL}marketing/${match[1]}.svg${match[2] ?? ''}` : value
+}
+
 export function resolveImagesInString(value: string, source: ImageSource): string {
+  if (value.includes('marketing/')) value = resolveMarketingImage(value)
   if (!value.includes('asset://') && !value.includes('picsum.photos') && !value.includes('images.unsplash.com')) return value
   let out = value.replace(ASSET_REF, ref => resolveAssetUrl(ref))
   if (source === 'local') out = out.replace(REMOTE_SAMPLE, url => localSampleFor(url))

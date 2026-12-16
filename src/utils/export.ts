@@ -1,3 +1,4 @@
+import { resolveMarketingImage } from '@/design/images'
 import type { PageSchema } from '@/types/schema'
 import { resolveTokensDeep } from '@/design/tokens'
 import { freeStyles } from '@/design/free-layout'
@@ -21,6 +22,7 @@ function triggerDownload(content: BlobPart, type: string, filename: string) {
 export async function inlineAssets(schema: PageSchema): Promise<PageSchema> {
   const cache = new Map<string, string>()
   const walk = async (value: any): Promise<any> => {
+    if (typeof value === 'string' && value.includes('marketing/')) value = resolveMarketingImage(value)
     if (typeof value === 'string' && value.includes(ASSET_PREFIX)) {
       const matches = [...new Set(value.match(/asset:\/\/[\w-]+/g) ?? [])]
       let out = value

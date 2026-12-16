@@ -90,3 +90,18 @@ test('分享链接保留中文和百分号，密码保护的快照拒绝错误�
   await assert.rejects(readPageLink(url, 'wrong'))
   assert.deepEqual(await readPageLink(url, 'test-pass'), page)
 })
+
+test('旧版营销页恢复内置图片，保留用户外链和原文档', async () => {
+  const { resolveImagesDeep } = await server.ssrLoadModule('/src/design/images.ts')
+  const page = {
+    src: '/ai-h5-editor/marketing/summer-hero.jpg',
+    products: ['/marketing/product-sunscreen.jpg', 'marketing/product-headphones.jpg'],
+    custom: 'https://example.org/marketing/summer-hero.jpg',
+  }
+  assert.deepEqual(resolveImagesDeep(page, 'remote'), {
+    src: '/marketing/summer-hero.svg',
+    products: ['/marketing/product-sunscreen.svg', '/marketing/product-headphones.svg'],
+    custom: page.custom,
+  })
+  assert.ok(page.src.endsWith('.jpg'))
+})
