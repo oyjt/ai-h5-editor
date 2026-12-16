@@ -22,7 +22,9 @@ export function useCanvasShortcuts(
       isTyping(e) ||
       e.defaultPrevented ||
       e.isComposing ||
-      document.querySelector('[aria-modal="true"]:not([aria-hidden="true"])')?.getClientRects().length
+      Array.from(document.querySelectorAll('[aria-modal="true"], .el-image-viewer__wrapper')).some(
+        dialog => dialog.getClientRects().length > 0,
+      )
     )
       return
     if (e.code === 'Space' && (e.target as HTMLElement)?.closest('button')) return

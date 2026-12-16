@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
 import { useImageRetry } from '@/composables/useImageRetry'
-import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, nextTick, ref, watch } from 'vue'
+import { ElImageViewer, ElMessage } from 'element-plus'
 import { useEditorStore } from '@/stores/editor'
 import { resolveImagesInString } from '@/design/images'
 import { useSettingsStore } from '@/stores/settings'
@@ -14,6 +15,19 @@ const editorStore = useEditorStore()
 const pickingBackground = ref(false)
 const imageInput = ref<HTMLInputElement | null>(null)
 const assetName = ref('图片素材')
+const viewerOpen = ref(false)
+// 在查看器卸载前消费 Esc，避免同一次按键清空画布选区。
+useEventListener(window, 'keydown', (event) => {
+  if (viewerOpen.value && event.key === 'Escape') {
+    event.stopPropagation()
+    viewerOpen.value = false
+  }
+}, { capture: true })
+const cropSelect = ref<HTMLSelectElement>()
+function focusCrop() {
+  sections.value.style = true
+  nextTick(() => cropSelect.value?.focus())
+}
 const imageFailed = ref(false)
 const retry = useImageRetry()
 function retryImage() {
@@ -171,6 +185,7 @@ function onImageLoad(event: Event) {
 }
 
 watch([selectedImageSrc, previewSrc], ([raw]) => {
+  viewerOpen.value = false
   imageFailed.value = false
   refreshAssetMeta(raw)
 }, { immediate: true })
@@ -187,13 +202,18 @@ watch([selectedImageSrc, previewSrc], ([raw]) => {
           <button v-if="imageFailed || !previewSrc" class="retry" @click="retryImage">
             <i class="i-tabler-photo-off" />{{ previewSrc ? '点击重试' : '选择图片' }}
           </button>
-          <img v-else :key="previewSrc" :src="previewSrc" alt="当前图片" @load="onImageLoad" @error="imageFailed = true" />
+          <button v-else class="asset-preview" title="查看大图" aria-label="查看大图" @click="viewerOpen = true">
+            <img :key="previewSrc" :src="previewSrc" alt="当前图片" @load="onImageLoad" @error="imageFailed = true" />
+            <i class="i-tabler-zoom-in" />
+          </button>
+          <ElImageViewer v-if="viewerOpen" teleported :url-list="[previewSrc]" @close="viewerOpen = false" />
           <div class="asset-info">
-            <strong>{{ assetName }}</strong
+            <strong :title="assetName">{{ assetName }}</strong
             ><span>{{ imageFailed ? '图片加载失败' : [assetDimensions, assetSize].filter(Boolean).join(' · ') }}</span>
             <div class="asset-actions">
               <button @click="chooseImage()"><i class="i-tabler-replace" />更换图片</button
-              ><button @click="resetCrop"><i class="i-tabler-crop" />重置</button>
+              ><button title="调整裁切方式和图片位置" @click="focusCrop"><i class="i-tabler-crop" />裁切</button>
+              <button title="重置图片裁切" aria-label="重置图片裁切" @click="resetCrop"><i class="i-tabler-restore" /></button>
             </div>
           </div>
         </div>
@@ -339,6 +359,7 @@ watch([selectedImageSrc, previewSrc], ([raw]) => {
         <label class="field-row"
           ><span>裁切方式</span
           ><select
+            ref="cropSelect"
             :value="imageObjectFit"
             @change="updateImageProp('objectFit', ($event.target as HTMLSelectElement).value)"
           >
@@ -417,7 +438,7 @@ watch([selectedImageSrc, previewSrc], ([raw]) => {
 }
 .section-caption {
   width: 100%;
-  height: 44px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -473,6 +494,22 @@ watch([selectedImageSrc, previewSrc], ([raw]) => {
   border: 1px solid var(--border-default);
   background: var(--surface-2);
 }
+.asset-preview {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.asset-preview img { display: block; }
+.asset-preview i {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  font-size: 18px;
+  color: white;
+  filter: drop-shadow(0 1px 2px black);
+}
 .asset-row .retry {
   display: grid;
   place-content: center;
@@ -527,16 +564,16 @@ watch([selectedImageSrc, previewSrc], ([raw]) => {
   background: var(--brand-50);
 }
 .field-row {
-  min-height: 42px;
+  min-height: 40px;
   display: grid;
-  grid-template-columns: 82px 1fr;
+  grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: 12px;
   color: var(--text-secondary);
 }
 .field-row.compact {
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 44px minmax(0, 1fr);
 }
 .field-row select,
 .field-row input {

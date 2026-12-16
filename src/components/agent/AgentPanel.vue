@@ -118,8 +118,8 @@ function clearScope() {
       <div v-if="!agent.active.messages.length" class="empty">
         <div class="welcome-mark"><i class="i-tabler-sparkles" /></div>
         <strong>想设计什么页面？</strong>
-        <p>描述你的想法，或框选画布中的组件，告诉我需要调整的地方。</p>
-        <small>试试这些灵感</small>
+        <p>输入需求生成页面，或框选组件修改。</p>
+        <small>快速开始</small>
         <button v-for="item in examples" :key="item.title" :title="item.prompt" @click="submit(item.prompt)">
           <i :class="item.icon" />{{ item.title }}<i class="i-tabler-arrow-up-right" />
         </button>
@@ -295,7 +295,7 @@ function clearScope() {
   align-items: stretch;
   gap: 8px;
   color: var(--text-secondary);
-  padding: clamp(4px, 5vh, 54px) 5px 8px;
+  padding: clamp(4px, 2vh, 20px) 5px 8px;
 }
 .welcome-mark {
   height: 42px;
@@ -320,7 +320,7 @@ function clearScope() {
 .empty small {
   font-size: 12px;
   color: var(--text-muted);
-  margin: 18px 0 2px;
+  margin: 10px 0 2px;
 }
 .empty button {
   display: flex;
@@ -330,10 +330,10 @@ function clearScope() {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  padding: 13px 12px;
+  padding: 11px 12px;
   color: var(--text-primary);
   cursor: pointer;
-  transition: all var(--motion-base);
+  transition: background-color var(--motion-base), border-color var(--motion-base);
 }
 .empty button i {
   color: var(--brand-600);

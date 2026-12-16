@@ -149,7 +149,7 @@ button i {
 }
 button.menu-button {
   padding: 0;
-  height: 38px;
+  height: 34px;
 }
 .menu-button i {
   font-size: 13px;
@@ -199,7 +199,7 @@ button.page-title {
   gap: 3px;
 }
 .view-tools > .divider {
-  margin: 0 10px;
+  margin: 0 6px;
 }
 .view-tools > button i {
   font-size: 20px;
@@ -224,11 +224,12 @@ button.page-title {
 }
 .document-actions {
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   white-space: nowrap;
 }
 .document-actions .el-button {
-  min-width: 78px;
+  height: 34px;
+  min-width: 74px;
   margin: 0;
   font-size: 13px;
   padding: 0 13px;

@@ -1,3 +1,4 @@
+import { resolveTokensDeep } from '@/design/tokens'
 import type { PageSchema } from '@/types/schema'
 import { createEmptyPageSchema } from '@/utils/schema-generator'
 import { createRegisteredComponent } from './component-registry'
@@ -25,18 +26,21 @@ export function createMarketingDemoPage(): PageSchema {
       height: '298px',
       objectFit: 'cover',
       objectPosition: 'center center',
-      borderRadius: '11px',
+      borderRadius: '{radius.lg}',
     }, {
-      margin: '0 10px 8px',
+      margin: '0 12px 8px',
       textAlign: 'center',
       opacity: 1,
     }),
-    createRegisteredComponent('coupon', {}, { margin: '0' }),
+    createRegisteredComponent('coupon', { backgroundColor: '{color.bg-soft}' }, { margin: '0' }),
     createRegisteredComponent('goodsList', {
       productOneImage: asset('marketing/product-sunscreen.svg'),
       productTwoImage: asset('marketing/product-headphones.svg'),
     }, { margin: '0' }),
-    createRegisteredComponent('marketingForm', {}, { margin: '0' }),
+    createRegisteredComponent('marketingForm', {
+      accentColor: '{color.primary}',
+      backgroundColor: '{color.primary-bg}',
+    }, { margin: '0' }),
     createRegisteredComponent('tabbar', {
       tabs: [
         { name: 'home', text: '首页', icon: 'i-tabler-home', activeIcon: 'i-tabler-home-filled' },
@@ -48,10 +52,11 @@ export function createMarketingDemoPage(): PageSchema {
       fixed: false,
       placeholder: false,
       safeAreaInsetBottom: false,
-      activeColor: '#1769ff',
-      inactiveColor: '#8b99aa',
+      activeColor: '{color.primary}',
+      inactiveColor: '{color.text-tertiary}',
     }, { margin: '0' }),
   ]
 
-  return page
+  // 属性表单需要可直接编辑的颜色与尺寸值。
+  return resolveTokensDeep(page, 'static')
 }

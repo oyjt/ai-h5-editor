@@ -30,13 +30,16 @@ const {
   fitAll,
   centerOnPage,
   zoomBy,
-  resetTo100,
+
   arrange,
 } = viewport
 useInlineTextEdit(shellRef)
 useCanvasShortcuts(spaceDown, viewport, marquee)
 
 const editorStore = useEditorStore()
+const zoomOptions = computed(() =>
+  [...new Set([10, 25, 50, 75, 100, 125, 150, 200, 300, 400, editorStore.canvasZoom])].sort((a, b) => a - b),
+)
 // 只滚动当前设备的内容，避免 scrollIntoView 改变外层画布的滚动位置。
 watch(
   () => editorStore.selectedComponentId,
@@ -178,14 +181,14 @@ function handleDelete() {
                 selectedComponent?.free ? '流式' : '自由'
               }}</span>
             </button>
-            <button class="danger" title="删除模块" :disabled="selectedComponent?.locked" @click="handleDelete">
-              <i class="i-tabler-trash" /><span>删除</span>
-            </button>
-            <button title="上移模块" :disabled="!canMoveUp" @click="handleMoveUp">
+            <button title="上移模块（Alt+↑）" :disabled="!canMoveUp" @click="handleMoveUp">
               <i class="i-tabler-arrow-up" /><span>上移</span>
             </button>
-            <button title="下移模块" :disabled="!canMoveDown" @click="handleMoveDown">
+            <button title="下移模块（Alt+↓）" :disabled="!canMoveDown" @click="handleMoveDown">
               <i class="i-tabler-arrow-down" /><span>下移</span>
+            </button>
+            <button class="danger" title="删除模块（Delete）" :disabled="selectedComponent?.locked" @click="handleDelete">
+              <i class="i-tabler-trash" /><span>删除</span>
             </button>
           </div>
         </div>
@@ -259,9 +262,15 @@ function handleDelete() {
       <button title="缩小画布" :disabled="editorStore.canvasZoom <= 10" @click="zoomBy(-10)">
         <i class="i-tabler-minus" />
       </button>
-      <button type="button" class="zoom-text" title="恢复 100%（Shift+0）" @click="resetTo100">
-        {{ editorStore.canvasZoom }}%
-      </button>
+      <select
+        class="zoom-text"
+        aria-label="画布缩放比例"
+        title="选择缩放比例，Shift+0 恢复 100%"
+        :value="editorStore.canvasZoom"
+        @change="zoomBy(Number(($event.target as HTMLSelectElement).value) - editorStore.canvasZoom)"
+      >
+        <option v-for="percent in zoomOptions" :key="percent" :value="percent">{{ percent }}%</option>
+      </select>
       <button title="放大画布" :disabled="editorStore.canvasZoom >= 400" @click="zoomBy(10)">
         <i class="i-tabler-plus" />
       </button>
@@ -289,7 +298,7 @@ function handleDelete() {
   overflow: hidden;
   background: var(--surface-0);
   container-type: inline-size;
-  background-image: radial-gradient(circle, rgba(123, 145, 173, 0.2) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(123, 145, 173, 0.13) 1px, transparent 1px);
   background-size: 18px 18px;
   cursor: default;
   touch-action: none;
@@ -363,7 +372,7 @@ function handleDelete() {
 .ruler {
   position: absolute;
   z-index: 4;
-  color: #a7b3c3;
+  color: var(--text-muted);
   font-size: 9px;
   pointer-events: none;
   background: rgba(248, 250, 253, 0.94);
@@ -527,7 +536,7 @@ function handleDelete() {
   left: 0;
   right: 0;
   top: 0;
-  height: 39px;
+  height: 40px;
   padding: 11px 19px 0;
   display: flex;
   align-items: flex-start;
@@ -548,17 +557,21 @@ function handleDelete() {
   font-size: 12px;
 }
 .status-bar.tablet {
+  height: 32px;
+  padding-top: 8px;
   padding-left: 22px;
   padding-right: 22px;
 }
 .page-content {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 40px 0 0;
+  overscroll-behavior: contain;
   overflow: auto;
   background: #fff;
   scrollbar-width: none;
   cursor: default;
 }
+.tablet .page-content { top: 32px; }
 .page-content::-webkit-scrollbar {
   width: 0;
   height: 0;
@@ -677,7 +690,15 @@ function handleDelete() {
 .canvas-controls .marquee-toggle {
   padding: 0 9px;
 }
+.canvas-controls .zoom-text:hover { background: var(--brand-50); }
 .canvas-controls .zoom-text {
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   min-width: 48px;
@@ -697,7 +718,8 @@ function handleDelete() {
     padding: 0 3px;
   }
   .canvas-controls .zoom-text {
-    min-width: 36px;
+    width: 48px;
+    appearance: none;
   }
 }
 .marquee-layer {
